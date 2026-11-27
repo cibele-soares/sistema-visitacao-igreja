@@ -296,6 +296,50 @@ describe('Gravação no Supabase', () => {
     expect(enviarDuvida).toHaveBeenCalledWith({ nome: '', telefone: '(19) 99999-1234', mensagem: 'Posso doar roupas?' });
   });
 
+  it('endereço com 2 letras não avança', async () => {
+    renderRota('/indicar');
+    await userEvent.type(screen.getByLabelText('Nome'), 'Dona Rosa');
+    await continuar();
+    await userEvent.type(screen.getByLabelText('Telefone'), '19999991234');
+    await continuar();
+    await userEvent.type(screen.getByLabelText('Endereço'), 'Ru');
+    await continuar();
+    expect(screen.getByRole('alert')).toHaveTextContent('Escreva a rua e o número.');
+    expect(screen.getByRole('progressbar', { name: 'Passo 3 de 5' })).toBeInTheDocument();
+  });
+
+  it('voluntário com nome de 1 letra não avança', async () => {
+    renderRota('/ser-voluntario');
+    await userEvent.type(screen.getByLabelText('Seu nome'), 'J');
+    await continuar();
+    expect(screen.getByRole('alert')).toHaveTextContent('Escreva o nome completo, com pelo menos 2 letras.');
+    expect(screen.getByRole('progressbar', { name: 'Passo 1 de 7' })).toBeInTheDocument();
+  });
+
+  it('os campos de indicação respeitam os limites do banco e observacoes cabe em 3000', async () => {
+    renderRota('/indicar');
+    expect(screen.getByLabelText('Nome')).toHaveAttribute('maxlength', '150');
+    await userEvent.type(screen.getByLabelText('Nome'), 'Dona Rosa');
+    await continuar();
+    await userEvent.type(screen.getByLabelText('Telefone'), '19999991234');
+    await continuar();
+    expect(screen.getByLabelText('Endereço')).toHaveAttribute('maxlength', '500');
+    await userEvent.type(screen.getByLabelText('Endereço'), 'Rua X, 1');
+    await continuar();
+    for (const n of [/Alimento/, /Visita e oração/, /Outro/]) await userEvent.click(screen.getByRole('button', { name: n }));
+    const qual = screen.getByLabelText('Qual?');
+    const detalhe = screen.getByLabelText('Quer contar mais alguma coisa?');
+    expect(qual).toHaveAttribute('maxlength', '100');
+    expect(detalhe).toHaveAttribute('maxlength', '2800');
+    fireEvent.change(qual, { target: { value: 'x'.repeat(100) } });
+    fireEvent.change(detalhe, { target: { value: 'y'.repeat(2800) } });
+    await continuar();
+    await userEvent.click(screen.getByRole('button', { name: /Ainda não/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar indicação' }));
+    await screen.findByRole('heading', { name: 'Recebemos a indicação' });
+    expect(vi.mocked(indicarFamilia).mock.calls[0][0].observacoes.length).toBeLessThanOrEqual(3000);
+  });
+
   it('telefone fixo é aceito', async () => {
     renderRota('/indicar');
     await userEvent.type(screen.getByLabelText('Nome'), 'Dona Rosa');

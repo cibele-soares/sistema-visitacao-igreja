@@ -65,7 +65,7 @@ export function IndicarFamilia() {
     case 3:
       return (
         <PassoFluxo {...comum} pergunta="Onde a família mora?" aoContinuar={() => f.avancar((d) => (d.endereco.trim().length >= 3 ? null : 'Escreva a rua e o número.'))}>
-          <Campo id="endereco" rotulo="Endereço" maxLength={3000} value={f.dados.endereco} onChange={(e) => f.atualizar({ endereco: e.target.value })} exemplo="Rua, número, bairro e cidade" erro={f.erro} />
+          <Campo id="endereco" rotulo="Endereço" maxLength={500} value={f.dados.endereco} onChange={(e) => f.atualizar({ endereco: e.target.value })} exemplo="Rua, número, bairro e cidade" erro={f.erro} />
         </PassoFluxo>
       );
     case 4:
@@ -77,9 +77,9 @@ export function IndicarFamilia() {
             ))}
           </div>
           {f.dados.necessidades.includes('Outro') && (
-            <Campo id="qual" rotulo="Qual?" maxLength={3000} value={f.dados.qual} onChange={(e) => f.atualizar({ qual: e.target.value })} />
+            <Campo id="qual" rotulo="Qual?" maxLength={100} value={f.dados.qual} onChange={(e) => f.atualizar({ qual: e.target.value })} />
           )}
-          <CampoTexto id="detalhe" maxLength={3000} rotulo="Quer contar mais alguma coisa?" value={f.dados.detalhe} onChange={(e) => f.atualizar({ detalhe: e.target.value })} exemplo="Pode deixar em branco." />
+          <CampoTexto id="detalhe" maxLength={2800} rotulo="Quer contar mais alguma coisa?" value={f.dados.detalhe} onChange={(e) => f.atualizar({ detalhe: e.target.value })} exemplo="Pode deixar em branco." />
         </PassoFluxo>
       );
     default:
