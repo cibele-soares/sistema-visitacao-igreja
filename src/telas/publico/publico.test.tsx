@@ -287,6 +287,15 @@ describe('Gravação no Supabase', () => {
     expect(screen.getByRole('button', { name: 'Enviar pergunta' })).toBeEnabled();
   });
 
+  it('dúvida com nome vazio é enviada com nome vazio', async () => {
+    renderRota('/duvidas');
+    await userEvent.type(screen.getByLabelText('Telefone'), '19999991234');
+    await userEvent.type(screen.getByLabelText('Sua pergunta'), 'Posso doar roupas?');
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar pergunta' }));
+    expect(await screen.findByRole('heading', { name: 'Pergunta enviada' })).toBeInTheDocument();
+    expect(enviarDuvida).toHaveBeenCalledWith({ nome: '', telefone: '(19) 99999-1234', mensagem: 'Posso doar roupas?' });
+  });
+
   it('telefone fixo é aceito', async () => {
     renderRota('/indicar');
     await userEvent.type(screen.getByLabelText('Nome'), 'Dona Rosa');
