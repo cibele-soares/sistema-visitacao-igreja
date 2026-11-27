@@ -29,7 +29,7 @@ const items: SidebarItem[] = [
   /*{ title: "Cestas", url: "/cestas", icon: Package },*/
 
   { title: "Registros", url: "/registros", icon: ClipboardCheck },
-  { title: "Dúvidas", url: "/duvidas", icon: MessageCircleQuestion },
+  { title: "Dúvidas", url: "/admin/duvidas", icon: MessageCircleQuestion },
 ];
 
 export function AppSidebar() {
