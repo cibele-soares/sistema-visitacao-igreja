@@ -5,6 +5,9 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { EntrarTemporario } from "@/telas/EntrarTemporario";
 import { NaoEncontrada } from "@/telas/NaoEncontrada";
 import { Doar } from "@/telas/publico/Doar";
+import { Duvidas } from "@/telas/publico/Duvidas";
+import { IndicarFamilia } from "@/telas/publico/IndicarFamilia";
+import { QueroSerVoluntario } from "@/telas/publico/QueroSerVoluntario";
 import { Landing } from "@/telas/site/Landing";
 import { LayoutSite } from "@/telas/site/LayoutSite";
 import { Privacidade, Termos } from "@/telas/site/Legal";
@@ -42,6 +45,11 @@ export function Rotas() {
           <Route path="/doar" element={<Doar />} />
           <Route path="/termos" element={<Termos />} />
           <Route path="/privacidade" element={<Privacidade />} />
+        </Route>
+        <Route element={<LayoutSite variante="formulario" />}>
+          <Route path="/indicar" element={<IndicarFamilia />} />
+          <Route path="/ser-voluntario" element={<QueroSerVoluntario />} />
+          <Route path="/duvidas" element={<Duvidas />} />
         </Route>
         <Route path="/entrar" element={<EntrarTemporario />} />
 

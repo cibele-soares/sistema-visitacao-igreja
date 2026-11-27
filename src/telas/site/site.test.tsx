@@ -48,8 +48,16 @@ describe('Site público', () => {
     expect(within(screen.getByRole('navigation', { name: 'Site' })).getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/entrar');
   });
 
-  it('páginas públicas têm o topo compacto com a marca', () => {
+  it('nos formulários o topo mostra só a marca', () => {
+    renderRota('/indicar');
+    const topo = screen.getByRole('navigation', { name: 'Site' });
+    expect(within(topo).getByRole('link', { name: 'Porta Aberta' })).toHaveAttribute('href', '/');
+    expect(within(topo).queryByRole('link', { name: 'Entrar' })).not.toBeInTheDocument();
+  });
+
+  it('páginas públicas têm o topo compacto com a marca', async () => {
     renderRota('/doar');
+    await screen.findByAltText('QR Code do PIX da igreja');
     expect(within(screen.getByRole('navigation', { name: 'Site' })).getByRole('link', { name: 'Porta Aberta' })).toHaveAttribute('href', '/');
   });
 
@@ -71,6 +79,7 @@ describe('Sem dados inventados', () => {
   it('em /doar, copiar o código copia e cola leva um BR Code válido', async () => {
     const user = userEvent.setup();
     renderRota('/doar');
+    await screen.findByAltText('QR Code do PIX da igreja');
     await user.click(screen.getByRole('button', { name: 'Copiar o código copia e cola' }));
     const copiado = await navigator.clipboard.readText();
     expect(copiado).toMatch(/^000201.*BR\.GOV\.BCB\.PIX.*9b51e26d-b7d0-49b4-9893-200a792413b0.*6304[0-9A-F]{4}$/);
