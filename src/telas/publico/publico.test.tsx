@@ -243,6 +243,42 @@ describe('Gravação no Supabase', () => {
     expect(indicarFamilia).toHaveBeenCalledTimes(2);
   });
 
+  it('detalhe terminado em ponto não duplica o ponto em observacoes', async () => {
+    renderRota('/indicar');
+    await ateConfirmarIndicacao(async () => {
+      await userEvent.click(screen.getByRole('button', { name: /^Sim/ }));
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar e mudar' }));
+    await userEvent.type(screen.getByLabelText('Quer contar mais alguma coisa?'), 'precisa.');
+    await continuar();
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar indicação' }));
+    await screen.findByRole('heading', { name: 'Recebemos a indicação' });
+    expect(vi.mocked(indicarFamilia).mock.calls[0][0].observacoes).toBe('Alimento, precisa. Família já sabe da indicação: sim');
+  });
+
+  it('Voltar e mudar apaga o erro de envio antigo', async () => {
+    vi.mocked(indicarFamilia).mockRejectedValueOnce(new Error('rede'));
+    renderRota('/indicar');
+    await ateConfirmarIndicacao();
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar indicação' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(ERRO_ENVIO);
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar e mudar' }));
+    await continuar();
+    expect(screen.getByRole('button', { name: 'Enviar indicação' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('Voltar e mudar fica desligado enquanto envia', async () => {
+    let terminar!: () => void;
+    vi.mocked(indicarFamilia).mockImplementationOnce(() => new Promise<void>((r) => { terminar = r; }));
+    renderRota('/indicar');
+    await ateConfirmarIndicacao();
+    await userEvent.click(screen.getByRole('button', { name: 'Enviar indicação' }));
+    expect(screen.getByRole('button', { name: 'Voltar e mudar' })).toBeDisabled();
+    terminar();
+    expect(await screen.findByRole('heading', { name: 'Recebemos a indicação' })).toBeInTheDocument();
+  });
+
   it('toque duplo envia uma vez só', async () => {
     let terminar!: () => void;
     vi.mocked(solicitarVoluntariado).mockImplementationOnce(() => new Promise<void>((r) => { terminar = r; }));

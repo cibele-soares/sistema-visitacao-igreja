@@ -37,7 +37,10 @@ describe("pedidos públicos", () => {
   });
 
   it("erro do banco vira exceção", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     comInsert({ message: "new row violates row-level security policy" });
     await expect(enviarDuvida({ nome: "M", telefone: "1", mensagem: "x" })).rejects.toThrow();
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("duvidas"), expect.objectContaining({ message: expect.any(String) }));
+    log.mockRestore();
   });
 });

@@ -112,7 +112,7 @@ export function QueroSerVoluntario() {
                 setErroEnvio(ERRO_ENVIO);
               }
             }}
-            aoVoltar={f.voltar}
+            aoVoltar={() => { setErroEnvio(''); f.voltar(); }}
           />
         </PassoFluxo>
       );

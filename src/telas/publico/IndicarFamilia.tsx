@@ -103,13 +103,13 @@ export function IndicarFamilia() {
             aoConfirmar={async () => {
               setErroEnvio('');
               try {
-                await indicarFamilia({ nome: f.dados.nome.trim(), telefone: f.dados.telefone, endereco: f.dados.endereco.trim(), observacoes: `${necessidade}${familiaSabe}` });
+                await indicarFamilia({ nome: f.dados.nome.trim(), telefone: f.dados.telefone, endereco: f.dados.endereco.trim(), observacoes: `${familiaSabe ? necessidade.replace(/\.$/, "") : necessidade}${familiaSabe}` });
                 setEnviado(true);
               } catch {
                 setErroEnvio(ERRO_ENVIO);
               }
             }}
-            aoVoltar={f.voltar}
+            aoVoltar={() => { setErroEnvio(''); f.voltar(); }}
           />
         </PassoFluxo>
       );

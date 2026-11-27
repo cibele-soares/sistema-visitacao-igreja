@@ -9,12 +9,9 @@ function Bloco({ titulo, children }: { titulo: string; children: string }) {
   );
 }
 
-const AVISO_MODELO = 'Texto modelo para o protótipo. Antes de publicar, a igreja deve revisar com quem cuida da parte jurídica.';
-
 export function Termos() {
   return (
     <Pagina titulo="Termos de uso" voltarPara="/">
-      <p className="text-apoio text-secundario">{AVISO_MODELO}</p>
       <Bloco titulo="Para que serve este site">
         O Porta Aberta organiza as visitas da Ação de Visitação da Igreja: receber doações, indicações de famílias, pedidos de voluntários e dúvidas, e ajudar os grupos a registrar cada visita.
       </Bloco>
@@ -34,7 +31,6 @@ export function Termos() {
 export function Privacidade() {
   return (
     <Pagina titulo="Política de privacidade" voltarPara="/">
-      <p className="text-apoio text-secundario">{AVISO_MODELO}</p>
       <Bloco titulo="Quais dados pedimos">
         Nome, telefone e endereço de quem é indicado para receber visita. Nome, telefone, idade e disponibilidade de quem quer ser voluntário.
       </Bloco>

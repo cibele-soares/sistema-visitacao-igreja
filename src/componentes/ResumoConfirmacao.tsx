@@ -42,7 +42,7 @@ export function ResumoConfirmacao({ itens, rotuloConfirmar, aoConfirmar, aoVolta
       <BotaoPrincipal variante="destaque" icone={Check} onClick={confirmar} disabled={enviando} aria-busy={enviando || undefined}>
         {enviando ? 'Enviando…' : rotuloConfirmar}
       </BotaoPrincipal>
-      <BotaoPrincipal variante="secundario" icone={ArrowLeft} onClick={aoVoltar}>Voltar e mudar</BotaoPrincipal>
+      <BotaoPrincipal variante="secundario" icone={ArrowLeft} onClick={aoVoltar} disabled={enviando}>Voltar e mudar</BotaoPrincipal>
     </div>
   );
 }

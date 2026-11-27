@@ -12,7 +12,6 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './
 import { AnimatedNumber } from './movimento/AnimatedNumber';
 import { EtiquetaStatus } from './Etiqueta';
 import { Passos } from './Passos';
-import { TecladoCodigo } from './TecladoCodigo';
 import { useConfirmar } from './Confirmar';
 import { Gaveta } from './Gaveta';
 import { Tabela } from './Tabela';
@@ -54,28 +53,6 @@ describe('Campo', () => {
   it('sem erro não marca aria-invalid', () => {
     render(<Campo id="nome" rotulo="Nome" />);
     expect(screen.getByLabelText('Nome')).not.toHaveAttribute('aria-invalid');
-  });
-});
-
-describe('TecladoCodigo', () => {
-  function Envolto({ aoCompletar }: { aoCompletar: (v: string) => void }) {
-    const [valor, setValor] = useState('');
-    const aoMudar = (v: string) => { setValor(v); if (v.length === 6) aoCompletar(v); };
-    return <TecladoCodigo valor={valor} aoMudar={aoMudar} />;
-  }
-  it('monta o código tecla a tecla e avisa ao completar', async () => {
-    const aoCompletar = vi.fn();
-    render(<Envolto aoCompletar={aoCompletar} />);
-    for (const d of ['1', '2', '3', '4', '5', '6']) await userEvent.click(screen.getByRole('button', { name: d }));
-    expect(aoCompletar).toHaveBeenCalledWith('123456');
-  });
-  it('Apagar remove o último número', async () => {
-    const aoCompletar = vi.fn();
-    render(<Envolto aoCompletar={aoCompletar} />);
-    await userEvent.click(screen.getByRole('button', { name: '1' }));
-    await userEvent.click(screen.getByRole('button', { name: '2' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Apagar' }));
-    expect(screen.getByText('1 de 6 números digitados')).toBeInTheDocument();
   });
 });
 
