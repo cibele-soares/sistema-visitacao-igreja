@@ -1,3 +1,6 @@
+@import '@fontsource/atkinson-hyperlegible/400.css';
+@import '@fontsource/atkinson-hyperlegible/700.css';
+@import '@fontsource/lexend/600.css';
 @import url('https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700;900&family=Source+Sans+3:wght@300;400;500;600;700&display=swap');
 
 @tailwind base;
@@ -93,6 +96,76 @@
 
   h1, h2, h3, h4 {
     font-family: 'Merriweather', serif;
+  }
+}
+
+:root {
+  --cor-fundo: #F4F1EA;
+  --cor-cartao: #FAF8F3;
+  --cor-superficie: #E8E3D6;
+  --cor-texto: #132A30;
+  --cor-secundario: #44595E;
+  --cor-primaria: #0F4C5C;
+  --cor-sobre-primaria: #FAF8F3;
+  --cor-destaque: #E07A2E;
+  --cor-acao: #B34F17;
+  --cor-sobre-acao: #FAF8F3;
+  --cor-destaque-texto: #A8501A;
+  --cor-borda: #6E8186;
+  --cor-foco: #0F4C5C;
+  --cor-casa: #0A3742;
+  --cor-sucesso: #2F6B3A;
+  --cor-sucesso-fundo: #E5F0E3;
+  --cor-alerta: #7A4A00;
+  --cor-alerta-fundo: #FBEBCB;
+  --cor-perigo: #A8261E;
+  --cor-perigo-fundo: #F8E1DE;
+  --cor-info: #0F4C5C;
+  --cor-info-fundo: #DDEBEC;
+  --fonte-titulo: 'Lexend', 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+
+h1, h2, h3, h4, .text-tela, .text-secao, .text-titulo, .font-titulo {
+  font-family: var(--fonte-titulo);
+  font-weight: 600;
+}
+
+html { font-size: 100%; scroll-padding-top: 88px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+html[data-letra='maior'] { font-size: 125%; }
+
+body {
+  margin: 0;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font-family: 'Atkinson Hyperlegible', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+*:focus-visible {
+  outline: 3px solid var(--cor-foco);
+  outline-offset: 2px;
+}
+
+/* Em fundo escuro o foco azul some: lá ele usa o laranja do destaque. */
+.bg-primaria :focus-visible,
+.bg-casa :focus-visible {
+  outline-color: var(--cor-destaque);
+}
+@media (min-width: 1024px) {
+  nav[aria-label="Menu principal"] :focus-visible { outline-color: var(--cor-destaque); }
+}
+
+/* O laranja de ação quase some sobre o petróleo: em área escura o botão ganha borda clara. */
+.bg-primaria .border-acao,
+.bg-casa .border-acao {
+  border-color: var(--cor-sobre-primaria);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
   }
 }
 
