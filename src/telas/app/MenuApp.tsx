@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Gaveta } from '@/componentes/Gaveta';
+import { AnimatedNumber } from '@/componentes/movimento/AnimatedNumber';
 import { DotsThree, SignOut } from '@/componentes/icones';
 import { Marca } from '@/componentes/Marca';
 import type { Papeis } from '@/dados/papeis';
+import { useAreaResponsavelSeHouver } from '@/dados/responsavel/AreaResponsavel';
+import { esperandoRegistro, pedidosPendentes } from '@/dados/responsavel/regras';
 import { useSessao } from '@/dados/sessao';
 import { itemAtivo, itensDoMenu, type ItemMenu } from './menu';
 
@@ -19,6 +22,7 @@ function nomeDoPapel(p: Papeis) {
 // Sair fica no fim do Perfil (com confirmação) e, no desktop, também no rodapé da barra lateral.
 export function MenuApp() {
   const { papeis: p, nome, sair } = useSessao();
+  const estado = useAreaResponsavelSeHouver()?.estado;
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [aberta, setAberta] = useState(false);
@@ -26,6 +30,10 @@ export function MenuApp() {
   const temMais = itens.length > NO_CELULAR;
   const colunas = Math.min(itens.length, NO_CELULAR) + (temMais ? 1 : 0);
   const maisAtivo = itens.slice(NO_CELULAR).some((i) => itemAtivo(i, pathname));
+
+  const pendentes = estado ? pedidosPendentes(estado) : 0;
+  // Dúvidas e registros ficam no "Mais" ou fora da vista: o ponto avisa que tem algo lá.
+  const novidades = !!estado && (estado.duvidas.some((d) => !d.respondida) || esperandoRegistro(estado).length > 0);
 
   const sairDaConta = () => {
     void sair().finally(() => navigate('/entrar', { replace: true }));
@@ -50,6 +58,11 @@ export function MenuApp() {
         >
           <Icone className="h-[26px] w-[26px] shrink-0" aria-hidden="true" />
           <span className="lg:flex-1">{item.rotulo}</span>
+          {item.para === '/app/pedidos' && pendentes > 0 && (
+            <span className={`rounded-botao bg-acao px-2 text-apoio text-sobre-acao ${ativo && !naGaveta ? 'lg:bg-sobre-primaria lg:text-texto' : ''}`}>
+              <AnimatedNumber value={pendentes} /><span className="sr-only"> pendentes</span>
+            </span>
+          )}
         </Link>
       </li>
     );
@@ -76,10 +89,12 @@ export function MenuApp() {
               gatilho={
                 <button
                   type="button"
-                  className={`flex min-h-[64px] w-full flex-col items-center justify-center gap-1 text-[16px] font-bold leading-none ${maisAtivo ? 'bg-primaria text-sobre-primaria' : 'text-primaria'}`}
+                  className={`relative flex min-h-[64px] w-full flex-col items-center justify-center gap-1 text-[16px] font-bold leading-none ${maisAtivo ? 'bg-primaria text-sobre-primaria' : 'text-primaria'}`}
                 >
                   <DotsThree className="h-[26px] w-[26px]" aria-hidden="true" />Mais
+                  {novidades && <span className="absolute right-3 top-2 h-3 w-3 rounded-botao bg-acao" aria-hidden="true" />}
                   {maisAtivo && <span className="sr-only">, a página atual está aqui</span>}
+                  {novidades && <span className="sr-only">, tem novidades</span>}
                 </button>
               }
             >

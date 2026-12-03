@@ -116,4 +116,8 @@ export function useAreaVoluntario(): Contexto {
   return c;
 }
 
+export function useAreaVoluntarioSeHouver(): Contexto | null {
+  return useContext(Ctx);
+}
+
 export { pessoaDaVisita } from "@/dados/responsavel/regras";

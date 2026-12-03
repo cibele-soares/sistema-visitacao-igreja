@@ -1,20 +1,33 @@
+import { vi } from "vitest";
 import { render } from "@testing-library/react";
 import { MotionConfig } from "motion/react";
 import { MemoryRouter } from "react-router-dom";
 import { Rotas } from "@/Rotas";
+import { AuthProvider } from "@/context/AuthContext";
 import { salvarSessaoVoluntario } from "@/dados/voluntario/sessao";
+import { supabase } from "@/integrations/supabase/client";
+import { instalarBancoFalso, type Tabelas } from "@/test/area-responsavel";
 import { LetraProvider } from "@/util/letra";
 
-// Sem Auth e AppData: as rotas públicas não usam. Com tokenVoluntario, entra já com sessão.
-export function renderRota(rota: string, opcoes: { tokenVoluntario?: string } = {}) {
+// Sempre com AuthProvider. Com tokenVoluntario, entra já como voluntário; com responsavel, já logado como admin no banco falso.
+export function renderRota(rota: string, opcoes: { tokenVoluntario?: string; responsavel?: Tabelas } = {}) {
   if (opcoes.tokenVoluntario) salvarSessaoVoluntario(opcoes.tokenVoluntario, new Date(Date.now() + 3600_000).toISOString());
-  return render(
-    <MotionConfig reducedMotion="user">
-      <MemoryRouter initialEntries={[rota]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-        <LetraProvider>
-          <Rotas />
-        </LetraProvider>
-      </MemoryRouter>
-    </MotionConfig>,
-  );
+  // Sem `responsavel` a sessão do Auth começa vazia (o banco falso de um teste anterior deixaria a do admin).
+  const banco = opcoes.responsavel
+    ? instalarBancoFalso(opcoes.responsavel)
+    : (vi.mocked(supabase.auth.getSession).mockResolvedValue({ data: { session: null }, error: null }), undefined);
+  return {
+    banco,
+    ...render(
+      <MotionConfig reducedMotion="user">
+        <MemoryRouter initialEntries={[rota]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <AuthProvider>
+            <LetraProvider>
+              <Rotas />
+            </LetraProvider>
+          </AuthProvider>
+        </MemoryRouter>
+      </MotionConfig>,
+    ),
+  };
 }

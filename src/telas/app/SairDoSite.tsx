@@ -6,7 +6,7 @@ import { useSessao } from '@/dados/sessao';
 
 // Fim do Perfil. Pede confirmação: no celular é fácil tocar sem querer.
 export function SairDoSite() {
-  const { sair } = useSessao();
+  const { sair, perfil } = useSessao();
   const navigate = useNavigate();
   const { pedir, elemento } = useConfirmar();
   return (
@@ -16,7 +16,7 @@ export function SairDoSite() {
         icone={SignOut}
         onClick={() => pedir({
           titulo: 'Sair do site?',
-          texto: 'Para entrar de novo, digite o seu código.',
+          texto: perfil === 'responsavel' ? 'Para entrar de novo, use seu e-mail e senha.' : 'Para entrar de novo, digite o seu código.',
           rotuloAcao: 'Sair do site',
           icone: SignOut,
           aoConfirmar: () => { void sair().finally(() => navigate('/entrar', { replace: true })); },

@@ -2,11 +2,14 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "@/components/AppLayout";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
-import { AreaVoluntarioProvider } from "@/dados/voluntario/AreaVoluntario";
+import { AreaDaSessao } from "@/dados/sessao";
+import { Pagina } from "@/componentes/Pagina";
 import { Entrar } from "@/telas/app/Entrar";
 import { RequerPapel } from "@/telas/app/Guardas";
 import { LayoutApp } from "@/telas/app/LayoutApp";
 import { PerfilVoluntario } from "@/telas/app/PerfilVoluntario";
+import { PorPapel } from "@/telas/app/PorPapel";
+import { MaisPerfil } from "@/telas/responsavel/MaisPerfil";
 import { NaoEncontrada } from "@/telas/NaoEncontrada";
 import { Doar } from "@/telas/publico/Doar";
 import { Duvidas } from "@/telas/publico/Duvidas";
@@ -23,7 +26,6 @@ import { MinhasVisitas } from "@/telas/voluntario/MinhasVisitas";
 import { NovoAlimento } from "@/telas/voluntario/NovoAlimento";
 import { RegistrarVisita, VisitaRegistrada } from "@/telas/voluntario/RegistrarVisita";
 
-const AdminLoginPage = lazy(() => import("./pages/AdminLoginPage"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const PessoasPage = lazy(() => import("./pages/PessoasPage"));
 const VoluntariosPage = lazy(() => import("./pages/VoluntariosPage"));
@@ -35,6 +37,9 @@ const CestasPage = lazy(() => import("./pages/CestasPage"));
 const RegistrosPage = lazy(() => import("./pages/RegistrosPage"));
 const DuvidasPage = lazy(() => import("./pages/DuvidasPage"));
 const MeuPerfilPage = lazy(() => import("./pages/MeuPerfilPage"));
+
+// Até as telas do responsável chegarem (tarefas seguintes do PR 3), cada endereço mostra só o título.
+const Titulo = ({ t }: { t: string }) => <Pagina titulo={t}><p className="text-corpo text-secundario">Em breve.</p></Pagina>;
 
 function LoadingPage() {
   return <div className="min-h-screen grid place-items-center"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>;
@@ -63,21 +68,36 @@ export function Rotas() {
         <Route path="/entrar" element={<Entrar />} />
         <Route path="/acesso" element={<Navigate to="/entrar" replace />} />
         <Route path="/minha-area" element={<Navigate to="/app" replace />} />
-        <Route path="/app" element={<AreaVoluntarioProvider><LayoutApp /></AreaVoluntarioProvider>}>
-          <Route index element={<InicioVoluntario />} />
-          <Route path="visitas" element={<MinhasVisitas />} />
+        <Route path="/app" element={<AreaDaSessao><LayoutApp /></AreaDaSessao>}>
+          <Route index element={<PorPapel voluntario={<InicioVoluntario />} responsavel={<Titulo t="Painel" />} />} />
+          <Route path="visitas" element={<PorPapel voluntario={<MinhasVisitas />} responsavel={<Titulo t="Visitas" />} />} />
           <Route path="visitas/:id" element={<DetalheVisita />} />
-          <Route path="visitas/:id/registrar" element={<RegistrarVisita />} />
-          <Route path="visitas/:id/registrada" element={<VisitaRegistrada />} />
-          <Route path="grupo" element={<MeuGrupo />} />
+          <Route path="perfil" element={<PorPapel voluntario={<PerfilVoluntario />} responsavel={<MaisPerfil />} />} />
+          <Route element={<RequerPapel papeis={["voluntario"]} />}>
+            <Route path="visitas/:id/registrar" element={<RegistrarVisita />} />
+            <Route path="visitas/:id/registrada" element={<VisitaRegistrada />} />
+            <Route path="grupo" element={<MeuGrupo />} />
+          </Route>
+          <Route element={<RequerPapel papeis={["alimentos", "responsavel"]} />}>
+            <Route path="alimentos" element={<PorPapel voluntario={<Alimentos />} responsavel={<Titulo t="Estoque" />} />} />
+          </Route>
           <Route element={<RequerPapel papeis={["alimentos"]} />}>
-            <Route path="alimentos" element={<Alimentos />} />
             <Route path="alimentos/novo" element={<NovoAlimento />} />
           </Route>
-          <Route path="perfil" element={<PerfilVoluntario />} />
+          <Route element={<RequerPapel papeis={["responsavel"]} />}>
+            <Route path="pedidos" element={<Titulo t="Pedidos" />} />
+            <Route path="visitas/nova" element={<Titulo t="Marcar visita" />} />
+            <Route path="familias" element={<Titulo t="Famílias" />} />
+            <Route path="voluntarios" element={<Titulo t="Voluntários" />} />
+            <Route path="grupos" element={<Titulo t="Grupos" />} />
+            <Route path="cestas" element={<Titulo t="Cestas" />} />
+            <Route path="duvidas" element={<Titulo t="Dúvidas" />} />
+            <Route path="registros" element={<Titulo t="Registros" />} />
+            <Route path="registros/:id" element={<Titulo t="Registro" />} />
+          </Route>
         </Route>
 
-        <Route path="/admin/login" element={<AdminLoginPage />} />
+        <Route path="/admin/login" element={<Navigate to="/entrar?como=responsavel" replace />} />
         <Route path="/dashboard" element={<AdminPage><Dashboard /></AdminPage>} />
         <Route path="/pessoas" element={<AdminPage><PessoasPage /></AdminPage>} />
         <Route path="/voluntarios" element={<AdminPage><VoluntariosPage /></AdminPage>} />
