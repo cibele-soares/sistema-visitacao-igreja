@@ -73,3 +73,16 @@ describe.each([
     expect(resultado.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
   });
 });
+
+describe.each([
+  ['/app/visitas', 'Marcadas'],
+  ['/app/visitas/nova', 'Qual família vai receber a visita?'],
+  ['/app/cestas', 'Cesta de Dona Maria'],
+])('axe em %s como responsável', (rota, espera) => {
+  it('não tem violações', async () => {
+    const { container } = renderRota(rota, { responsavel: tabelasResponsavel() });
+    await screen.findAllByText(espera);
+    const resultado = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
+    expect(resultado.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
+  });
+});

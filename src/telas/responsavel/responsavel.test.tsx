@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { supabase } from '@/integrations/supabase/client';
@@ -254,5 +254,85 @@ describe('Pedidos do responsável', () => {
     expect(banco!.chamadas.some((c) => c.acao === 'delete')).toBe(false);
     await userEvent.click(within(gaveta).getByRole('button', { name: 'Excluir de vez' }));
     await waitFor(() => expect(banco!.tabelas.pessoas_pendentes!.some((p) => p.id === 'pp2')).toBe(false));
+  });
+});
+
+describe('Visitas do responsável', () => {
+  it('em Marcadas a visita sem dia fica por último, com Sem dia marcado e Registrar', async () => {
+    renderRota('/app/visitas', { responsavel: tabelasResponsavel() });
+    const tabela = await screen.findByRole('table', { name: 'Visitas' });
+    const linhas = within(tabela).getAllByRole('row').slice(1);
+    expect(linhas).toHaveLength(2);
+    expect(linhas[0]).toHaveTextContent('Dona Maria');
+    expect(linhas[1]).toHaveTextContent('Seu João');
+    expect(linhas[1]).toHaveTextContent('Sem dia marcado');
+    expect(within(linhas[1]).getByRole('link', { name: /Registrar/ })).toHaveAttribute('href', '/app/registros/vis-semdia');
+  });
+  it('Remover pede confirmação e só apaga depois dela', async () => {
+    const { banco } = renderRota('/app/visitas', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: /Remover visita de Seu João/ }));
+    const gaveta = await screen.findByRole('dialog');
+    expect(gaveta).toHaveTextContent('Remover a visita de Seu João?');
+    expect(banco!.chamadas.some((c) => c.tabela === 'visitas' && c.acao === 'delete')).toBe(false);
+    await userEvent.click(within(gaveta).getByRole('button', { name: 'Remover visita' }));
+    await waitFor(() => expect(banco!.tabelas.visitas!.some((v) => v.id === 'vis-semdia')).toBe(false));
+    expect(await screen.findByText('Visita de Seu João removida.')).toBeInTheDocument();
+  });
+  it('as visitas feitas não têm Remover', async () => {
+    renderRota('/app/visitas', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: /Feitas/ }));
+    expect(screen.getByText('Família Lima')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Remover/ })).not.toBeInTheDocument();
+  });
+});
+
+describe('Marcar visita', () => {
+  const escolher = async (nome: string) => {
+    await userEvent.click(await screen.findByRole('button', { name: new RegExp(nome) }));
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+  };
+  it('Dona Maria (com visita marcada) não aparece e a Família Lima (só com visita feita) aparece', async () => {
+    renderRota('/app/visitas/nova', { responsavel: tabelasResponsavel() });
+    expect(await screen.findByRole('button', { name: /Família Lima/ })).toHaveTextContent('Rua C, 30');
+    expect(screen.queryByRole('button', { name: /Dona Maria/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Seu João/ })).not.toBeInTheDocument();
+  });
+  it('sem família livre mostra a frase e o link Ver famílias', async () => {
+    const t = tabelasResponsavel();
+    t.pessoas = t.pessoas!.filter((p) => p.id !== 'lima');
+    renderRota('/app/visitas/nova', { responsavel: t });
+    expect(await screen.findByText('Todas as famílias já têm visita marcada.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver famílias' })).toHaveAttribute('href', '/app/familias');
+  });
+  it('marcar grava data e hora escolhidas e abre Montar a cesta', async () => {
+    const { banco } = renderRota('/app/visitas/nova', { responsavel: tabelasResponsavel() });
+    await escolher('Família Lima');
+    await escolher('Grupo 1');
+    fireEvent.change(await screen.findByLabelText('Dia'), { target: { value: '2026-12-20' } });
+    fireEvent.change(screen.getByLabelText('Hora'), { target: { value: '14:30' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Marcar visita' }));
+    expect(await screen.findByRole('heading', { name: 'Visita marcada' })).toBeInTheDocument();
+    const nova = banco!.chamadas.find((c) => c.tabela === 'visitas' && c.acao === 'insert')!.valores as Record<string, string>;
+    expect(nova).toMatchObject({ pessoa_id: 'lima', grupo_id: 'g1', data_marcada: '2026-12-20', hora_marcada: '14:30' });
+    expect(screen.getByRole('link', { name: 'Montar a cesta' }).getAttribute('href')).toMatch(/^\/app\/cestas\?visita=.+/);
+  });
+  it('falha de rede na confirmação mantém o resumo e mostra o alerta', async () => {
+    const { banco } = renderRota('/app/visitas/nova', { responsavel: tabelasResponsavel() });
+    await escolher('Família Lima');
+    await escolher('Grupo 1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Continuar' }));
+    banco!.falharNa('visitas', 'insert', 'Failed to fetch');
+    await userEvent.click(await screen.findByRole('button', { name: 'Marcar visita' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(ERRO_REDE);
+    expect(screen.getByText('Família Lima')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Marcar visita' })).toBeEnabled();
+  });
+  it('?familia= de família livre abre no passo do grupo e a de família ocupada abre no passo 1', async () => {
+    const { unmount } = renderRota('/app/visitas/nova?familia=lima', { responsavel: tabelasResponsavel() });
+    expect(await screen.findByRole('heading', { name: 'Qual grupo vai visitar?' })).toBeInTheDocument();
+    unmount();
+    renderRota('/app/visitas/nova?familia=maria', { responsavel: tabelasResponsavel() });
+    expect(await screen.findByRole('heading', { name: 'Qual família vai receber a visita?' })).toBeInTheDocument();
   });
 });

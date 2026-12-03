@@ -9,9 +9,12 @@ import { RequerPapel } from "@/telas/app/Guardas";
 import { LayoutApp } from "@/telas/app/LayoutApp";
 import { PerfilVoluntario } from "@/telas/app/PerfilVoluntario";
 import { PorPapel } from "@/telas/app/PorPapel";
+import { Cestas } from "@/telas/intranet/Cestas";
 import { Hoje } from "@/telas/responsavel/Hoje";
 import { MaisPerfil } from "@/telas/responsavel/MaisPerfil";
+import { NovaVisita } from "@/telas/responsavel/NovaVisita";
 import { Pedidos } from "@/telas/responsavel/Pedidos";
+import { VisitasResponsavel } from "@/telas/responsavel/VisitasResponsavel";
 import { NaoEncontrada } from "@/telas/NaoEncontrada";
 import { Doar } from "@/telas/publico/Doar";
 import { Duvidas } from "@/telas/publico/Duvidas";
@@ -72,7 +75,7 @@ export function Rotas() {
         <Route path="/minha-area" element={<Navigate to="/app" replace />} />
         <Route path="/app" element={<AreaDaSessao><LayoutApp /></AreaDaSessao>}>
           <Route index element={<PorPapel voluntario={<InicioVoluntario />} responsavel={<Hoje />} />} />
-          <Route path="visitas" element={<PorPapel voluntario={<MinhasVisitas />} responsavel={<Titulo t="Visitas" />} />} />
+          <Route path="visitas" element={<PorPapel voluntario={<MinhasVisitas />} responsavel={<VisitasResponsavel />} />} />
           <Route path="visitas/:id" element={<DetalheVisita />} />
           <Route path="perfil" element={<PorPapel voluntario={<PerfilVoluntario />} responsavel={<MaisPerfil />} />} />
           <Route element={<RequerPapel papeis={["voluntario"]} />}>
@@ -88,11 +91,11 @@ export function Rotas() {
           </Route>
           <Route element={<RequerPapel papeis={["responsavel"]} />}>
             <Route path="pedidos" element={<Pedidos />} />
-            <Route path="visitas/nova" element={<Titulo t="Marcar visita" />} />
+            <Route path="visitas/nova" element={<NovaVisita />} />
             <Route path="familias" element={<Titulo t="Famílias" />} />
             <Route path="voluntarios" element={<Titulo t="Voluntários" />} />
             <Route path="grupos" element={<Titulo t="Grupos" />} />
-            <Route path="cestas" element={<Titulo t="Cestas" />} />
+            <Route path="cestas" element={<Cestas />} />
             <Route path="duvidas" element={<Titulo t="Dúvidas" />} />
             <Route path="registros" element={<Titulo t="Registros" />} />
             <Route path="registros/:id" element={<Titulo t="Registro" />} />
