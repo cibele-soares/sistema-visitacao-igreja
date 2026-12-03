@@ -77,6 +77,7 @@ export function RegistroIntranet() {
       // Outra pessoa mexeu na visita: a tela não tem mais o que salvar, volta para a lista já atualizada.
       else if (mudou) {
         recarregar().catch(() => {});
+        // Texto curto de propósito: diferente de ERRO_MUDOU, que promete a atualização da lista e aqui a lista já abre atualizada.
         navigate('/app/registros', { state: { mensagem: 'Essa visita mudou enquanto você mexia.' } });
       }
     });

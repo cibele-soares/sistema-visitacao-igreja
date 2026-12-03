@@ -169,4 +169,13 @@ describe('Registro pela intranet', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'A visita aconteceu' }));
     expect(screen.getByLabelText('Dia da visita')).toHaveAttribute('max', hojeISO());
   });
+  it('não realizada em visita que mudou volta para a lista com a mensagem', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'Visita não encontrada' } });
+    renderRota('/app/registros/vis-hoje', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: 'A visita não aconteceu' }));
+    await userEvent.type(screen.getByLabelText('Motivo'), 'Ninguém em casa');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar registro' }));
+    expect(await screen.findByRole('heading', { name: 'Registros de visitas' })).toBeInTheDocument();
+    expect(screen.getByText('Essa visita mudou enquanto você mexia.')).toBeInTheDocument();
+  });
 });
