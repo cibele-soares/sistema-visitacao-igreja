@@ -32,6 +32,8 @@ export interface Grupo {
 export interface ItemCesta {
   alimentoId: string;
   quantidade: number;
+  nome?: string;
+  unidade?: string;
 }
 
 export interface RegistroVisita {
