@@ -51,8 +51,10 @@ function SaldoMercadoPago() {
       className="col-span-2 flex flex-col gap-4 bg-cartao p-4"
       onSubmit={async (evento) => {
         evento.preventDefault();
-        const numero = Number(valor.includes(',') ? valor.replace(/\./g, '').replace(',', '.') : valor);
-        if (valor.trim() === '' || Number.isNaN(numero) || numero < 0) return setInvalido('Digite um valor válido. Exemplo: 1250,50');
+        // O ponto é sempre separador de milhar; só a vírgula separa os centavos.
+        const limpo = valor.trim().replace(/\./g, '');
+        if (!/^\d+(,\d{1,2})?$/.test(limpo)) return setInvalido('Digite um valor válido. Exemplo: 1250,50');
+        const numero = Number(limpo.replace(',', '.'));
         setInvalido('');
         // Na falha o formulário fica aberto, com o valor digitado.
         if (await enviar(() => acoes.atualizarSaldo(numero))) setEditando(false);

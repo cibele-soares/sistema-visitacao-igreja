@@ -173,7 +173,12 @@ export function AreaResponsavelProvider({ children }: { children: ReactNode }) {
       },
       deixarEmAnalise: (tipo, id) => feito(supabase.from(tabelaDoPedido(tipo)).update({ status: "recusado" }).eq("id", id)),
       devolverParaPendentes: (tipo, id) => feito(supabase.from(tabelaDoPedido(tipo)).update({ status: "pendente" }).eq("id", id)),
-      excluirPedido: (tipo, id) => feito(supabase.from(tabelaDoPedido(tipo)).delete().eq("id", id)),
+      excluirPedido: async (tipo, id) => {
+        // Só pedido em Ver depois: se outra pessoa aprovou ou devolveu nesse meio tempo, não apaga.
+        const linhas = conferir(await supabase.from(tabelaDoPedido(tipo)).delete().eq("id", id).eq("status", "recusado").select("id"));
+        if (!linhas?.length) throw new Error("Solicitação não encontrada");
+        await depois();
+      },
 
       marcarVisita: async (d) => {
         const visita = conferir(await supabase.from("visitas").insert({

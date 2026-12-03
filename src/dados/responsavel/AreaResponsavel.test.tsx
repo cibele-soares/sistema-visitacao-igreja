@@ -129,6 +129,15 @@ describe("AreaResponsavelProvider", () => {
       .rejects.toThrow("Essa visita não está mais registrada.");
   });
 
+  it("excluirPedido só apaga pedido em Ver depois", async () => {
+    montar();
+    await screen.findByText(/Dona Maria/);
+    await expect(ctx.acoes.excluirPedido("pessoa", "pp1")).rejects.toThrow("Solicitação não encontrada");
+    expect(banco.tabelas.pessoas_pendentes!.map((p) => p.id)).toContain("pp1");
+    await act(async () => { await ctx.acoes.excluirPedido("pessoa", "pp2"); });
+    expect(banco.tabelas.pessoas_pendentes!.map((p) => p.id)).not.toContain("pp2");
+  });
+
   it("removerVisita não apaga visita que já foi registrada", async () => {
     montar();
     await screen.findByText(/Dona Maria/);

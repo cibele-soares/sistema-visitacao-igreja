@@ -130,6 +130,26 @@ describe('Painel do responsável', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Salvar saldo' }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith('definir_saldo_mercado_pago', { p_valor: 300.5 }));
   });
+  it.each([['1.250,50', 1250.5], ['1.250', 1250]])('saldo "%s" vira %d', async (digitado, esperado) => {
+    rpc.mockResolvedValue({ data: null, error: null });
+    renderRota('/app', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: /Saldo Mercado Pago/ }));
+    const campo = screen.getByLabelText('Saldo Mercado Pago (R$)');
+    await userEvent.clear(campo);
+    await userEvent.type(campo, digitado);
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar saldo' }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith('definir_saldo_mercado_pago', { p_valor: esperado }));
+  });
+  it('saldo "1e3" é recusado e não chama o servidor', async () => {
+    renderRota('/app', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: /Saldo Mercado Pago/ }));
+    const campo = screen.getByLabelText('Saldo Mercado Pago (R$)');
+    await userEvent.clear(campo);
+    await userEvent.type(campo, '1e3');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar saldo' }));
+    expect(await screen.findByText('Digite um valor válido. Exemplo: 1250,50')).toBeInTheDocument();
+    expect(rpc).not.toHaveBeenCalled();
+  });
   it('saldo com falha de rede mantém o valor e mostra o erro', async () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } });
     renderRota('/app', { responsavel: tabelasResponsavel() });
@@ -174,6 +194,33 @@ describe('Pedidos do responsável', () => {
     await userEvent.dblClick(botao);
     await screen.findByText('Dona Rosa aprovada.');
     expect(rpc.mock.calls.filter(([n]) => n === 'aprovar_pessoa_pendente')).toHaveLength(1);
+  });
+  it('o código continua na tela ao trocar de aba e voltar, e some só em Fechar', async () => {
+    rpc.mockResolvedValue({ data: null, error: null });
+    renderRota('/app/pedidos', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: /Voluntários \(1\)/ }));
+    await userEvent.click(within(screen.getByRole('article', { name: 'Davi' })).getByRole('button', { name: 'Aprovar' }));
+    const codigo = (await screen.findByTestId('codigo-gerado')).textContent;
+    await userEvent.click(screen.getByRole('button', { name: /Ver depois \(2\)/ }));
+    await userEvent.click(screen.getByRole('button', { name: /Famílias/ }));
+    expect(screen.getByTestId('codigo-gerado')).toHaveTextContent(codigo!);
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+    expect(screen.queryByTestId('codigo-gerado')).not.toBeInTheDocument();
+  });
+  it('Copiar código avisa quando copiou e mantém o código se a cópia falhar', async () => {
+    rpc.mockResolvedValue({ data: null, error: null });
+    const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('negado'));
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    renderRota('/app/pedidos', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: /Voluntários \(1\)/ }));
+    await userEvent.click(within(screen.getByRole('article', { name: 'Davi' })).getByRole('button', { name: 'Aprovar' }));
+    const codigo = (await screen.findByTestId('codigo-gerado')).textContent!;
+    await userEvent.click(screen.getByRole('button', { name: 'Copiar código' }));
+    expect(await screen.findByText('Código copiado.')).toBeInTheDocument();
+    expect(writeText).toHaveBeenCalledWith(codigo);
+    await userEvent.click(screen.getByRole('button', { name: 'Copiar código' }));
+    await waitFor(() => expect(screen.queryByText('Código copiado.')).not.toBeInTheDocument());
+    expect(screen.getByTestId('codigo-gerado')).toHaveTextContent(codigo);
   });
   it('Solicitação não encontrada mostra a frase certa e nenhum código', async () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'Solicitação não encontrada' } });
