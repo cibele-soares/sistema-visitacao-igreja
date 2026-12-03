@@ -3,19 +3,20 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "@/components/AppLayout";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { AreaDaSessao } from "@/dados/sessao";
-import { Pagina } from "@/componentes/Pagina";
 import { Entrar } from "@/telas/app/Entrar";
 import { RequerPapel } from "@/telas/app/Guardas";
 import { LayoutApp } from "@/telas/app/LayoutApp";
 import { PerfilVoluntario } from "@/telas/app/PerfilVoluntario";
 import { PorPapel } from "@/telas/app/PorPapel";
 import { MaisRegistros } from "@/telas/responsavel/MaisRegistros";
+import { AlimentosIntranet } from "@/telas/intranet/AlimentosIntranet";
 import { Cestas } from "@/telas/intranet/Cestas";
 import { Familias } from "@/telas/intranet/Familias";
 import { Grupos } from "@/telas/intranet/Grupos";
 import { RegistroIntranet } from "@/telas/intranet/RegistroIntranet";
 import { Voluntarios } from "@/telas/intranet/Voluntarios";
 import { Hoje } from "@/telas/responsavel/Hoje";
+import { MaisDuvidas } from "@/telas/responsavel/MaisDuvidas";
 import { MaisPerfil } from "@/telas/responsavel/MaisPerfil";
 import { NovaVisita } from "@/telas/responsavel/NovaVisita";
 import { Pedidos } from "@/telas/responsavel/Pedidos";
@@ -47,9 +48,6 @@ const CestasPage = lazy(() => import("./pages/CestasPage"));
 const RegistrosPage = lazy(() => import("./pages/RegistrosPage"));
 const DuvidasPage = lazy(() => import("./pages/DuvidasPage"));
 const MeuPerfilPage = lazy(() => import("./pages/MeuPerfilPage"));
-
-// Até as telas do responsável chegarem (tarefas seguintes do PR 3), cada endereço mostra só o título.
-const Titulo = ({ t }: { t: string }) => <Pagina titulo={t}><p className="text-corpo text-secundario">Em breve.</p></Pagina>;
 
 function LoadingPage() {
   return <div className="min-h-screen grid place-items-center"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>;
@@ -89,7 +87,7 @@ export function Rotas() {
             <Route path="grupo" element={<MeuGrupo />} />
           </Route>
           <Route element={<RequerPapel papeis={["alimentos", "responsavel"]} />}>
-            <Route path="alimentos" element={<PorPapel voluntario={<Alimentos />} responsavel={<Titulo t="Estoque" />} />} />
+            <Route path="alimentos" element={<PorPapel voluntario={<Alimentos />} responsavel={<AlimentosIntranet />} />} />
           </Route>
           <Route element={<RequerPapel papeis={["alimentos"]} />}>
             <Route path="alimentos/novo" element={<NovoAlimento />} />
@@ -101,7 +99,7 @@ export function Rotas() {
             <Route path="voluntarios" element={<Voluntarios />} />
             <Route path="grupos" element={<Grupos />} />
             <Route path="cestas" element={<Cestas />} />
-            <Route path="duvidas" element={<Titulo t="Dúvidas" />} />
+            <Route path="duvidas" element={<MaisDuvidas />} />
             <Route path="registros" element={<MaisRegistros />} />
             <Route path="registros/:id" element={<RegistroIntranet />} />
           </Route>

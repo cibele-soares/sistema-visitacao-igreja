@@ -416,3 +416,70 @@ describe('Grupos do responsável', () => {
     expect(await screen.findByText('Grupo 1 removido.')).toBeInTheDocument();
   });
 });
+
+describe('Alimentos do responsável', () => {
+  const abrir = async () => {
+    await userEvent.click(await screen.findByRole('button', { name: 'Adicionar alimento' }));
+    await userEvent.type(screen.getByLabelText('Alimento'), 'Macarrão');
+    await userEvent.selectOptions(screen.getByLabelText('Unidade'), 'pacote');
+    await userEvent.selectOptions(screen.getByLabelText('Casa de oração'), 'Amparo - Centro');
+  };
+
+  it('quantidade 2,5 mostra o erro de inteiro e não grava', async () => {
+    const { banco } = renderRota('/app/alimentos', { responsavel: tabelasResponsavel() });
+    await abrir();
+    await userEvent.type(screen.getByLabelText('Quantidade'), '2,5');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alimento' }));
+    expect(await screen.findByText('Informe uma quantidade inteira maior que zero.')).toBeInTheDocument();
+    expect(chamadasDoBanco(banco, 'alimentos', 'insert')).toHaveLength(0);
+  });
+  it('adicionar grava nome, quantidade, unidade, casa e a data de hoje', async () => {
+    const { banco } = renderRota('/app/alimentos', { responsavel: tabelasResponsavel() });
+    await abrir();
+    await userEvent.type(screen.getByLabelText('Quantidade'), '8');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alimento' }));
+    expect(await screen.findByText('Macarrão adicionado ao estoque.')).toBeInTheDocument();
+    expect(chamadasDoBanco(banco, 'alimentos', 'insert')[0].valores).toMatchObject({
+      nome: 'Macarrão', quantidade: 8, unidade: 'pacote', casa_oracao: 'Amparo - Centro', data_entrada: hojeISO(),
+    });
+  });
+  it('falha de rede mantém o formulário preenchido e mostra o alerta', async () => {
+    const { banco } = renderRota('/app/alimentos', { responsavel: tabelasResponsavel() });
+    await abrir();
+    await userEvent.type(screen.getByLabelText('Quantidade'), '8');
+    banco!.falharNa('alimentos', 'insert', 'Failed to fetch');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alimento' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(ERRO_REDE);
+    expect(screen.getByLabelText('Alimento')).toHaveValue('Macarrão');
+    expect(screen.getByLabelText('Quantidade')).toHaveValue('8');
+    expect(screen.getByRole('button', { name: 'Salvar alimento' })).toBeEnabled();
+  });
+  it('Feijão aparece com 3 pct e Acabando; Cadastrado por usa o nome', async () => {
+    renderRota('/app/alimentos', { responsavel: tabelasResponsavel() });
+    const linha = (await screen.findAllByText('Feijão'))[0].closest('tr')!;
+    expect(within(linha).getByText('3 pct')).toBeInTheDocument();
+    expect(within(linha).getByText('Acabando')).toBeInTheDocument();
+    expect(within(linha).getByText('Carla')).toBeInTheDocument();
+  });
+  it('remover o Arroz (em cestas) avisa e não apaga', async () => {
+    const { banco } = renderRota('/app/alimentos', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: 'Remover Arroz' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Arroz está em uma cesta e não pode ser removido. Tire o Arroz das cestas antes.');
+    expect(screen.queryByRole('button', { name: 'Remover alimento' })).not.toBeInTheDocument();
+    expect(chamadasDoBanco(banco, 'alimentos', 'delete')).toHaveLength(0);
+  });
+  it('o erro 23503 do banco vira o texto de item ligado a outros dados', async () => {
+    const { banco } = renderRota('/app/alimentos', { responsavel: tabelasResponsavel({ visita_cesta_itens: [] }) });
+    banco!.falharNa('alimentos', 'delete', 'violates foreign key', '23503');
+    await userEvent.click(await screen.findByRole('button', { name: 'Remover Arroz' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Remover alimento' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Esse item está ligado a outros dados e não pode ser removido.');
+  });
+  it('remover Feijão (fora das cestas) apaga depois da confirmação', async () => {
+    const { banco } = renderRota('/app/alimentos', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: 'Remover Feijão' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Remover alimento' }));
+    expect(await screen.findByText('Feijão removido do estoque.')).toBeInTheDocument();
+    expect(chamadasDoBanco(banco, 'alimentos', 'delete')).toHaveLength(1);
+  });
+});

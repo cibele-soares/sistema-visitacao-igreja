@@ -385,3 +385,50 @@ describe('Registros do responsável', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(ERRO_REDE);
   });
 });
+
+describe('Dúvidas do responsável', () => {
+  it('o cartão tem Ligar e WhatsApp com o telefone da pessoa', async () => {
+    renderRota('/app/duvidas', { responsavel: tabelasResponsavel() });
+    const cartao = await screen.findByRole('article', { name: 'Como ajudar?' });
+    expect(within(cartao).getByRole('link', { name: 'Ligar' })).toHaveAttribute('href', 'tel:+5511955550001');
+    expect(within(cartao).getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', 'https://wa.me/5511955550001');
+  });
+  it('nome vazio aparece como Sem nome', async () => {
+    const t = tabelasResponsavel();
+    t.duvidas![0].nome = '';
+    renderRota('/app/duvidas', { responsavel: t });
+    expect(await screen.findByText(/Sem nome/)).toBeInTheDocument();
+  });
+  it('marcar como respondida grava status respondida e some de Pendentes', async () => {
+    const { banco } = renderRota('/app/duvidas', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: 'Marcar como respondida' }));
+    expect(await screen.findByText('Dúvida movida para Respondidas.')).toBeInTheDocument();
+    const grav = banco!.chamadas.find((c) => c.tabela === 'duvidas' && c.acao === 'update')!;
+    expect(grav.valores).toMatchObject({ status: 'respondida' });
+    expect(screen.queryByRole('article', { name: 'Como ajudar?' })).not.toBeInTheDocument();
+  });
+  it('voltar para pendentes grava status pendente', async () => {
+    const { banco } = renderRota('/app/duvidas', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: /Respondidas/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Voltar para pendentes' }));
+    expect(await screen.findByText('Dúvida voltou para Pendentes.')).toBeInTheDocument();
+    expect(banco!.chamadas.find((c) => c.tabela === 'duvidas' && c.acao === 'update')!.valores).toMatchObject({ status: 'pendente' });
+  });
+  it('falha de rede mostra o alerta e a dúvida continua pendente', async () => {
+    const { banco } = renderRota('/app/duvidas', { responsavel: tabelasResponsavel() });
+    banco!.falharNa('duvidas', 'update', 'Failed to fetch');
+    await userEvent.click(await screen.findByRole('button', { name: 'Marcar como respondida' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(ERRO_REDE);
+    expect(screen.getByRole('article', { name: 'Como ajudar?' })).toBeInTheDocument();
+  });
+});
+
+describe('Alimentos do voluntário com permissão', () => {
+  it('em /app/alimentos continua vendo Alimentos que cadastrei', async () => {
+    rpc.mockImplementation(async (nome: string) => ({
+      data: nome === 'voluntario_area' ? areaJson() : { podeControlarAlimentos: true, meusAlimentos: [] }, error: null,
+    }));
+    renderRota('/app/alimentos', { tokenVoluntario: 'tok' });
+    expect(await screen.findByRole('heading', { name: 'Alimentos que cadastrei' })).toBeInTheDocument();
+  });
+});
