@@ -62,6 +62,8 @@ export type Database = {
           pedido_oracao: string;
           motivo_nao_realizada: string;
           cesta_entregue: boolean;
+          data_marcada: string | null;
+          hora_marcada: string | null;
           created_at: string;
         },
         {
@@ -76,6 +78,8 @@ export type Database = {
           pedido_oracao?: string;
           motivo_nao_realizada?: string;
           cesta_entregue?: boolean;
+          data_marcada?: string | null;
+          hora_marcada?: string | null;
           created_at?: string;
         },
         {
@@ -90,6 +94,8 @@ export type Database = {
           pedido_oracao?: string;
           motivo_nao_realizada?: string;
           cesta_entregue: boolean;
+          data_marcada?: string | null;
+          hora_marcada?: string | null;
           created_at?: string;
         }
       >;
@@ -97,6 +103,11 @@ export type Database = {
         { visita_id: string; alimento_id: string; quantidade: number; created_at: string },
         { visita_id: string; alimento_id: string; quantidade?: number; created_at?: string },
         { visita_id?: string; alimento_id?: string; quantidade?: number; created_at?: string }
+      >;
+      visita_presencas: Table<
+        { visita_id: string; voluntario_id: string; created_at: string },
+        { visita_id: string; voluntario_id: string; created_at?: string },
+        { visita_id?: string; voluntario_id?: string; created_at?: string }
       >;
       perfis: Table<
         { id: string; nome: string; telefone: string | null; perfil: "admin" | "voluntario_responsavel"; ativo: boolean; criado_em: string },
@@ -213,6 +224,10 @@ export type Database = {
       };
       voluntario_marcar_visita_nao_realizada: {
         Args: { p_token: string; p_visita_id: string; p_motivo: string };
+        Returns: Json;
+      };
+      voluntario_alternar_presenca: {
+        Args: { p_token: string; p_visita_id: string; p_voluntario_id: string };
         Returns: Json;
       };
       voluntario_logout: { Args: { p_token: string }; Returns: undefined };
