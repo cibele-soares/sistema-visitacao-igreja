@@ -31,3 +31,8 @@ export function formatarDataLonga(iso: string): string {
 export function formatarDataNumerica(iso: string): string {
   return deISO(iso).toLocaleDateString('pt-BR');
 }
+
+// Visitas sem dia marcado (data vazia) não têm data para formatar.
+export function quandoVisita(data: string, hora: string): string {
+  return data ? `${formatarDataCurta(data)} às ${hora}` : 'Sem dia marcado';
+}

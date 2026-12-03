@@ -9,9 +9,10 @@ interface Props {
   aoConfirmar: () => void | Promise<void>;
   aoVoltar: () => void;
   erro?: string;
+  rotuloEnviando?: string;
 }
 
-export function ResumoConfirmacao({ itens, rotuloConfirmar, aoConfirmar, aoVoltar, erro }: Props) {
+export function ResumoConfirmacao({ itens, rotuloConfirmar, aoConfirmar, aoVoltar, erro, rotuloEnviando = 'Enviando…' }: Props) {
   const [enviando, setEnviando] = useState(false);
   // Ref além do state: dois toques antes da re-renderização não podem enviar duas vezes.
   const emAndamento = useRef(false);
@@ -40,7 +41,7 @@ export function ResumoConfirmacao({ itens, rotuloConfirmar, aoConfirmar, aoVolta
       </dl>
       {erro && <Aviso tipo="perigo" icone={Warning}><p role="alert">{erro}</p></Aviso>}
       <BotaoPrincipal variante="destaque" icone={Check} onClick={confirmar} disabled={enviando} aria-busy={enviando || undefined}>
-        {enviando ? 'Enviando…' : rotuloConfirmar}
+        {enviando ? rotuloEnviando : rotuloConfirmar}
       </BotaoPrincipal>
       <BotaoPrincipal variante="secundario" icone={ArrowLeft} onClick={aoVoltar} disabled={enviando}>Voltar e mudar</BotaoPrincipal>
     </div>

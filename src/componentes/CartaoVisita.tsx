@@ -1,6 +1,6 @@
 import { CaretRight, Package } from '@/componentes/icones';
 import type { Pessoa, Visita } from '@/dados/tipos';
-import { formatarDataCurta } from '@/util/datas';
+import { quandoVisita } from '@/util/datas';
 import { BotaoPrincipal } from './BotaoPrincipal';
 import { Etiqueta, EtiquetaStatus } from './Etiqueta';
 
@@ -19,7 +19,7 @@ export function CartaoVisita({ visita, pessoa, para }: { visita: Visita; pessoa:
         </div>
       </div>
       <p className="text-corpo text-secundario">
-        {formatarDataCurta(visita.data)} às {visita.hora}
+        {quandoVisita(visita.data, visita.hora)}
         {pessoa.bairro && ` · ${pessoa.bairro}`}
       </p>
       <BotaoPrincipal variante="secundario" icone={CaretRight} para={para}>Abrir visita</BotaoPrincipal>

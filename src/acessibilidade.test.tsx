@@ -18,13 +18,19 @@ describe.each(['/', '/entrar', '/doar', '/termos', '/privacidade', '/indicar', '
   });
 });
 
-describe('axe em /app/perfil', () => {
+describe.each([
+  ['/app/perfil', 'Sair do site'],
+  ['/app', 'Sua próxima visita'],
+  ['/app/visitas', 'Minhas visitas'],
+  ['/app/visitas/vis1', 'Registrar visita'],
+  ['/app/visitas/vis1/registrar', 'A visita aconteceu?'],
+])('axe em %s', (rota, espera) => {
   it('não tem violações', async () => {
     rpc.mockImplementation(async (nome: string) => ({
       data: nome === 'voluntario_area' ? areaJson() : { podeControlarAlimentos: true, meusAlimentos: [] }, error: null,
     }));
-    const { container } = renderRota('/app/perfil', { tokenVoluntario: 'tok' });
-    await screen.findByRole('button', { name: 'Sair do site' });
+    const { container } = renderRota(rota, { tokenVoluntario: 'tok' });
+    await screen.findAllByText(espera);
     const resultado = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
     expect(resultado.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
   });

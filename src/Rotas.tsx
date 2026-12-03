@@ -3,7 +3,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "@/components/AppLayout";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { Pagina } from "@/componentes/Pagina";
-import { AreaVoluntarioProvider, useAreaVoluntario } from "@/dados/voluntario/AreaVoluntario";
+import { AreaVoluntarioProvider } from "@/dados/voluntario/AreaVoluntario";
 import { Entrar } from "@/telas/app/Entrar";
 import { RequerPapel } from "@/telas/app/Guardas";
 import { LayoutApp } from "@/telas/app/LayoutApp";
@@ -16,6 +16,10 @@ import { QueroSerVoluntario } from "@/telas/publico/QueroSerVoluntario";
 import { Landing } from "@/telas/site/Landing";
 import { LayoutSite } from "@/telas/site/LayoutSite";
 import { Privacidade, Termos } from "@/telas/site/Legal";
+import { DetalheVisita } from "@/telas/voluntario/DetalheVisita";
+import { InicioVoluntario } from "@/telas/voluntario/InicioVoluntario";
+import { MinhasVisitas } from "@/telas/voluntario/MinhasVisitas";
+import { RegistrarVisita, VisitaRegistrada } from "@/telas/voluntario/RegistrarVisita";
 
 const AdminLoginPage = lazy(() => import("./pages/AdminLoginPage"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -39,10 +43,6 @@ function EmBreve({ titulo }: { titulo: string }) {
   return <Pagina titulo={titulo}><p className="text-corpo">Em breve.</p></Pagina>;
 }
 
-function InicioProvisorio() {
-  const { area } = useAreaVoluntario();
-  return <EmBreve titulo={`Olá, ${area.voluntario.nome.split(" ")[0]}`} />;
-}
 
 function AdminPage({ children }: { children: React.ReactNode }) {
   return <ProtectedRoute><AppLayout>{children}</AppLayout></ProtectedRoute>;
@@ -68,11 +68,11 @@ export function Rotas() {
         <Route path="/acesso" element={<Navigate to="/entrar" replace />} />
         <Route path="/minha-area" element={<Navigate to="/app" replace />} />
         <Route path="/app" element={<AreaVoluntarioProvider><LayoutApp /></AreaVoluntarioProvider>}>
-          <Route index element={<InicioProvisorio />} />
-          <Route path="visitas" element={<EmBreve titulo="Visitas" />} />
-          <Route path="visitas/:id" element={<EmBreve titulo="Visita" />} />
-          <Route path="visitas/:id/registrar" element={<EmBreve titulo="Registrar visita" />} />
-          <Route path="visitas/:id/registrada" element={<EmBreve titulo="Visita registrada" />} />
+          <Route index element={<InicioVoluntario />} />
+          <Route path="visitas" element={<MinhasVisitas />} />
+          <Route path="visitas/:id" element={<DetalheVisita />} />
+          <Route path="visitas/:id/registrar" element={<RegistrarVisita />} />
+          <Route path="visitas/:id/registrada" element={<VisitaRegistrada />} />
           <Route path="grupo" element={<EmBreve titulo="Grupo" />} />
           <Route element={<RequerPapel papeis={["alimentos"]} />}>
             <Route path="alimentos" element={<EmBreve titulo="Alimentos" />} />
