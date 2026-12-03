@@ -1,6 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react';
 import axe from 'axe-core';
-import { vi } from 'vitest';
+import { afterEach, beforeEach, vi } from 'vitest';
 import { supabase } from '@/integrations/supabase/client';
 import { tabelasResponsavel } from '@/test/area-responsavel';
 import { areaJson } from '@/test/area-voluntario';
@@ -89,11 +89,20 @@ describe.each([
   });
 });
 
+// O axe confere o rótulo dos botões num canvas, que o jsdom não tem; sem isto ele escreve erro no console.
+const semCanvas = () => {
+  const espia = vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+  return () => espia.mockRestore();
+};
+
 describe.each([
   ['/app/familias', 'Famílias cadastradas'],
   ['/app/voluntarios', 'Lista geral'],
   ['/app/grupos', 'Montagem dos grupos'],
 ])('axe em %s como responsável', (rota, espera) => {
+  let restaurar = () => {};
+  beforeEach(() => { restaurar = semCanvas(); });
+  afterEach(() => restaurar());
   it('não tem violações', async () => {
     const { container } = renderRota(rota, { responsavel: tabelasResponsavel() });
     await screen.findAllByText(espera);
@@ -103,6 +112,9 @@ describe.each([
 });
 
 describe('axe na aba Presença dos voluntários', () => {
+  let restaurar = () => {};
+  beforeEach(() => { restaurar = semCanvas(); });
+  afterEach(() => restaurar());
   it('não tem violações', async () => {
     const { container } = renderRota('/app/voluntarios', { responsavel: tabelasResponsavel() });
     fireEvent.click(await screen.findByRole('button', { name: 'Presença' }));
