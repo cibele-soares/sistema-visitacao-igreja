@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { areaJson } from "@/test/area-voluntario";
 import { hojeISO } from "@/util/datas";
@@ -79,5 +80,29 @@ describe("AreaVoluntarioProvider", () => {
     (await screen.findByText("registrar")).click();
     expect(await screen.findByText("entrar: Sua sessão terminou. Digite o código de novo.")).toBeInTheDocument();
     expect(sessionStorage.getItem("voluntario_session_token")).toBeNull();
+  });
+});
+
+describe("AreaVoluntarioProvider entre rotas", () => {
+  it("navegar entre duas rotas de /app carrega a área uma vez só", async () => {
+    sessionStorage.clear(); rpc.mockReset();
+    logar();
+    responder();
+    function Ir() {
+      const { pathname } = useLocation();
+      return <a href="#x" onClick={(e) => { e.preventDefault(); nav("/app/b"); }}>{pathname}</a>;
+    }
+    let nav: (p: string) => void = () => {};
+    function Guarda() { nav = useNavigate(); return null; }
+    render(
+      <MemoryRouter initialEntries={["/app/a"]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+        <Guarda />
+        <AreaVoluntarioProvider><Ir /></AreaVoluntarioProvider>
+      </MemoryRouter>,
+    );
+    await screen.findByText("/app/a");
+    await userEvent.click(screen.getByText("/app/a"));
+    expect(await screen.findByText("/app/b")).toBeInTheDocument();
+    expect(rpc.mock.calls.filter((c) => c[0] === "voluntario_area")).toHaveLength(1);
   });
 });

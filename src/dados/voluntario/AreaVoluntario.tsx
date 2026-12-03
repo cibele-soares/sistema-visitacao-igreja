@@ -42,11 +42,14 @@ export function AreaVoluntarioProvider({ children }: { children: ReactNode }) {
   const [meusAlimentos, setMeusAlimentos] = useState<Alimento[]>([]);
   const [falha, setFalha] = useState<string | null>(null);
   const tokenRef = useRef(token ?? "");
+  // navigate muda a cada rota; em ref, expirou e chamar ficam estáveis e a área carrega uma vez só.
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
 
   const expirou = useCallback(() => {
     limparSessaoVoluntario();
-    navigate("/entrar", { replace: true, state: { aviso: "Sua sessão terminou. Digite o código de novo." } });
-  }, [navigate]);
+    navigateRef.current("/entrar", { replace: true, state: { aviso: "Sua sessão terminou. Digite o código de novo." } });
+  }, []);
 
   // Chama a RPC; sessão vencida vira navegação, outro erro chega a quem chamou.
   const chamar = useCallback(async <N extends Funcao>(nome: N, params: ArgsSemToken<N>): Promise<Json> => {

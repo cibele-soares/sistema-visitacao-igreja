@@ -6,18 +6,14 @@ import { areaJson } from '@/test/area-voluntario';
 import { renderRota } from '@/test/render';
 
 const rpc = vi.mocked(supabase.rpc) as unknown as ReturnType<typeof vi.fn>;
-// O provider rebusca a área quando a rota muda: depois de uma escrita bem-sucedida o servidor devolve a área nova.
-let gravou = false;
 const INFO = { podeControlarAlimentos: true, meusAlimentos: [] };
 
 // area: o que voluntario_area devolve; acao: resposta das RPCs de escrita.
 function responder(area: unknown = areaJson(), acao?: (nome: string) => Promise<{ data: unknown; error: unknown }>) {
   rpc.mockImplementation(async (nome: string) => {
-    if (nome === 'voluntario_area') return { data: gravou ? areaDepois() : area, error: null };
+    if (nome === 'voluntario_area') return { data: area, error: null };
     if (nome === 'voluntario_alimentos_info') return { data: INFO, error: null };
-    const r = acao ? await acao(nome) : { data: areaDepois(), error: null };
-    if (!r.error) gravou = true;
-    return r;
+    return acao ? acao(nome) : { data: areaDepois(), error: null };
   });
 }
 // Resposta das RPCs de escrita: a vis1 já aparece como registrada.
@@ -40,7 +36,7 @@ async function ateConfirmarSim() {
   await continuar();
 }
 
-beforeEach(() => { sessionStorage.clear(); rpc.mockReset(); gravou = false; responder(); });
+beforeEach(() => { sessionStorage.clear(); rpc.mockReset(); responder(); });
 
 describe('Início do voluntário', () => {
   it('mostra a próxima visita e os contadores', async () => {
