@@ -7,6 +7,7 @@ import { BotaoPrincipal } from '@/componentes/BotaoPrincipal';
 import { Campo, CampoTexto } from '@/componentes/Campo';
 import { Pagina } from '@/componentes/Pagina';
 import { useAreaResponsavel } from '@/dados/responsavel/AreaResponsavel';
+import { ERRO_MUDOU, textoDoErro } from '@/dados/responsavel/erros';
 import { pessoaDaVisita } from '@/dados/responsavel/regras';
 import { quandoVisita, hojeISO } from '@/util/datas';
 import { useEnvio } from '@/util/useEnvio';
@@ -16,7 +17,7 @@ const ERRO = 'text-corpo font-bold text-perigo';
 // Registrar, marcar como não realizada ou editar um registro feito, tudo pela intranet.
 export function RegistroIntranet() {
   const { id = '' } = useParams();
-  const { estado, acoes } = useAreaResponsavel();
+  const { estado, acoes, recarregar } = useAreaResponsavel();
   const navigate = useNavigate();
   const { enviar, enviando, erro, limparErro } = useEnvio();
   const visita = estado.visitas.find((v) => v.id === id);
@@ -57,15 +58,28 @@ export function RegistroIntranet() {
     setErros(novos);
     if (Object.keys(novos).length) return;
 
+    let mudou = false;
     void enviar(async () => {
-      if (d.aconteceu) {
-        const registro = { data: d.data, relato: d.relato.trim(), pedidoOracao: d.oracao.trim() };
-        if (editando) await acoes.editarRegistro(visita.id, registro);
-        else await acoes.registrarVisita(visita.id, { ...registro, cestaEntregue: d.cestaEntregue === true });
-      } else {
-        await acoes.marcarNaoRealizada(visita.id, d.motivo.trim());
+      try {
+        if (d.aconteceu) {
+          const registro = { data: d.data, relato: d.relato.trim(), pedidoOracao: d.oracao.trim() };
+          if (editando) await acoes.editarRegistro(visita.id, registro);
+          else await acoes.registrarVisita(visita.id, { ...registro, cestaEntregue: d.cestaEntregue === true });
+        } else {
+          await acoes.marcarNaoRealizada(visita.id, d.motivo.trim());
+        }
+      } catch (e) {
+        mudou = textoDoErro(e) === ERRO_MUDOU;
+        throw e;
       }
-    }).then((ok) => { if (ok) navigate('/app/registros', { state: { mensagem: `Registro de ${nome} salvo.` } }); });
+    }).then((ok) => {
+      if (ok) navigate('/app/registros', { state: { mensagem: `Registro de ${nome} salvo.` } });
+      // Outra pessoa mexeu na visita: a tela não tem mais o que salvar, volta para a lista já atualizada.
+      else if (mudou) {
+        recarregar().catch(() => {});
+        navigate('/app/registros', { state: { mensagem: 'Essa visita mudou enquanto você mexia.' } });
+      }
+    });
   };
 
   return (
@@ -87,7 +101,7 @@ export function RegistroIntranet() {
 
         {d.aconteceu === true && (
           <>
-            <Campo id="reg-data" rotulo="Dia da visita" type="date" value={d.data} onChange={(e) => atualizar({ data: e.target.value })} erro={erros.data} />
+            <Campo id="reg-data" rotulo="Dia da visita" type="date" max={hojeISO()} value={d.data} onChange={(e) => atualizar({ data: e.target.value })} erro={erros.data} />
             <CampoTexto id="reg-relato" rotulo="Como foi" value={d.relato} onChange={(e) => atualizar({ relato: e.target.value })} erro={erros.relato} />
             {editando ? (
               <div>

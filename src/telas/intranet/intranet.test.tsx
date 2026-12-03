@@ -147,4 +147,26 @@ describe('Registro pela intranet', () => {
     expect(await screen.findByText(/Desfazer registro/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Salvar registro' })).not.toBeInTheDocument();
   });
+  it('visita registrada por outra pessoa volta para a lista com a mensagem', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'Visita já foi concluída' } });
+    renderRota('/app/registros/vis-hoje', { responsavel: tabelasResponsavel() });
+    await preencher('Foi bem');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar registro' }));
+    expect(await screen.findByRole('heading', { name: 'Registros de visitas' })).toBeInTheDocument();
+    expect(screen.getByText('Essa visita mudou enquanto você mexia.')).toBeInTheDocument();
+  });
+  it('registro desfeito por outra pessoa na edição volta para a lista com a mensagem', async () => {
+    const t = tabelasResponsavel();
+    renderRota('/app/registros/vis-feita', { responsavel: t });
+    await screen.findByText('Cesta entregue: Sim');
+    t.visitas!.find((v) => v.id === 'vis-feita')!.realizada = false;
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar registro' }));
+    expect(await screen.findByRole('heading', { name: 'Registros de visitas' })).toBeInTheDocument();
+    expect(screen.getByText('Essa visita mudou enquanto você mexia.')).toBeInTheDocument();
+  });
+  it('o dia da visita não aceita data futura', async () => {
+    renderRota('/app/registros/vis-hoje', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: 'A visita aconteceu' }));
+    expect(screen.getByLabelText('Dia da visita')).toHaveAttribute('max', hojeISO());
+  });
 });
