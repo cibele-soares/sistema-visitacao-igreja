@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { Esqueleto } from "@/componentes/Esqueleto";
@@ -49,7 +49,7 @@ export function AreaVoluntarioProvider({ children }: { children: ReactNode }) {
   }, [navigate]);
 
   // Chama a RPC; sessão vencida vira navegação, outro erro chega a quem chamou.
-  const chamar = useCallback(async <N extends Funcao>(nome: N, params?: ArgsSemToken<N>): Promise<Json> => {
+  const chamar = useCallback(async <N extends Funcao>(nome: N, params: ArgsSemToken<N>): Promise<Json> => {
     const { data, error } = await supabase.rpc(nome, { p_token: tokenRef.current, ...params } as Database["public"]["Functions"][N]["Args"]);
     if (error) {
       if (error.message?.includes("Sessão inválida ou expirada")) expirou();
@@ -61,7 +61,7 @@ export function AreaVoluntarioProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!token) return;
     let vivo = true;
-    Promise.all([chamar("voluntario_area"), chamar("voluntario_alimentos_info")])
+    Promise.all([chamar("voluntario_area", {}), chamar("voluntario_alimentos_info", {})])
       .then(([a, info]) => {
         if (!vivo) return;
         setArea(converterArea(a));
@@ -95,7 +95,14 @@ export function AreaVoluntarioProvider({ children }: { children: ReactNode }) {
   }, [chamar]);
 
   if (!token) return <Navigate to="/entrar" replace />;
-  if (falha) return <p role="alert">{falha}</p>;
+  if (falha) {
+    return (
+      <div className="flex flex-col items-start gap-3 p-4">
+        <p role="alert">{falha}</p>
+        <Link to="/entrar" className="font-bold underline">Entrar de novo</Link>
+      </div>
+    );
+  }
   if (!area) return <Esqueleto rotulo="Carregando suas visitas" />;
   return <Ctx.Provider value={{ area, meusAlimentos, acoes }}>{children}</Ctx.Provider>;
 }
