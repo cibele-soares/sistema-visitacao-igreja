@@ -11,7 +11,10 @@ import { PerfilVoluntario } from "@/telas/app/PerfilVoluntario";
 import { PorPapel } from "@/telas/app/PorPapel";
 import { MaisRegistros } from "@/telas/responsavel/MaisRegistros";
 import { Cestas } from "@/telas/intranet/Cestas";
+import { Familias } from "@/telas/intranet/Familias";
+import { Grupos } from "@/telas/intranet/Grupos";
 import { RegistroIntranet } from "@/telas/intranet/RegistroIntranet";
+import { Voluntarios } from "@/telas/intranet/Voluntarios";
 import { Hoje } from "@/telas/responsavel/Hoje";
 import { MaisPerfil } from "@/telas/responsavel/MaisPerfil";
 import { NovaVisita } from "@/telas/responsavel/NovaVisita";
@@ -94,9 +97,9 @@ export function Rotas() {
           <Route element={<RequerPapel papeis={["responsavel"]} />}>
             <Route path="pedidos" element={<Pedidos />} />
             <Route path="visitas/nova" element={<NovaVisita />} />
-            <Route path="familias" element={<Titulo t="Famílias" />} />
-            <Route path="voluntarios" element={<Titulo t="Voluntários" />} />
-            <Route path="grupos" element={<Titulo t="Grupos" />} />
+            <Route path="familias" element={<Familias />} />
+            <Route path="voluntarios" element={<Voluntarios />} />
+            <Route path="grupos" element={<Grupos />} />
             <Route path="cestas" element={<Cestas />} />
             <Route path="duvidas" element={<Titulo t="Dúvidas" />} />
             <Route path="registros" element={<MaisRegistros />} />

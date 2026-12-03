@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import axe from 'axe-core';
 import { vi } from 'vitest';
 import { supabase } from '@/integrations/supabase/client';
@@ -84,6 +84,29 @@ describe.each([
   it('não tem violações', async () => {
     const { container } = renderRota(rota, { responsavel: tabelasResponsavel() });
     await screen.findAllByText(espera);
+    const resultado = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
+    expect(resultado.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
+  });
+});
+
+describe.each([
+  ['/app/familias', 'Famílias cadastradas'],
+  ['/app/voluntarios', 'Lista geral'],
+  ['/app/grupos', 'Montagem dos grupos'],
+])('axe em %s como responsável', (rota, espera) => {
+  it('não tem violações', async () => {
+    const { container } = renderRota(rota, { responsavel: tabelasResponsavel() });
+    await screen.findAllByText(espera);
+    const resultado = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
+    expect(resultado.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
+  });
+});
+
+describe('axe na aba Presença dos voluntários', () => {
+  it('não tem violações', async () => {
+    const { container } = renderRota('/app/voluntarios', { responsavel: tabelasResponsavel() });
+    fireEvent.click(await screen.findByRole('button', { name: 'Presença' }));
+    await screen.findByRole('group', { name: 'Visita a Família Lima' });
     const resultado = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
     expect(resultado.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
   });
