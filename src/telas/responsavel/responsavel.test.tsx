@@ -336,3 +336,52 @@ describe('Marcar visita', () => {
     expect(await screen.findByRole('heading', { name: 'Qual família vai receber a visita?' })).toBeInTheDocument();
   });
 });
+
+describe('Registros do responsável', () => {
+  it('Esperando registro lista a visita de hoje e a sem dia', async () => {
+    renderRota('/app/registros', { responsavel: tabelasResponsavel() });
+    const esperando = await screen.findByRole('region', { name: 'Esperando registro (2)' });
+    const itens = within(esperando).getAllByRole('listitem');
+    expect(itens[0]).toHaveTextContent('Dona Maria');
+    expect(itens[1]).toHaveTextContent('Seu João');
+    expect(itens[1]).toHaveTextContent('Sem dia marcado');
+    expect(within(itens[1]).getByRole('link', { name: /Registrar/ })).toHaveAttribute('href', '/app/registros/vis-semdia');
+  });
+  it('Visitas registradas junta feitas e não feitas, da mais nova para a mais velha', async () => {
+    renderRota('/app/registros', { responsavel: tabelasResponsavel() });
+    const tabela = await screen.findByRole('table', { name: 'Registros de visitas' });
+    const linhas = within(tabela).getAllByRole('row').slice(1);
+    expect(linhas).toHaveLength(2);
+    expect(linhas[0]).toHaveTextContent('Dona Maria');
+    expect(linhas[0]).toHaveTextContent('Não estava em casa');
+    expect(linhas[1]).toHaveTextContent('Família Lima');
+    expect(linhas[1]).toHaveTextContent('Tudo bem');
+    expect(within(linhas[0]).queryByRole('link', { name: /Editar/ })).not.toBeInTheDocument();
+    expect(within(linhas[1]).getByRole('link', { name: /Editar/ })).toHaveAttribute('href', '/app/registros/vis-feita');
+  });
+  it('Desfazer registro da visita não feita chama reabrir_visita, sem falar de estoque', async () => {
+    rpc.mockResolvedValue({ data: null, error: null });
+    renderRota('/app/registros', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: 'Desfazer registro da visita de Dona Maria' }));
+    const gaveta = await screen.findByRole('dialog');
+    expect(gaveta).toHaveTextContent('Desfazer o registro da visita de Dona Maria?');
+    expect(gaveta).toHaveTextContent('A visita volta para as marcadas.');
+    expect(gaveta).not.toHaveTextContent('estoque');
+    expect(rpc).not.toHaveBeenCalledWith('reabrir_visita', expect.anything());
+    await userEvent.click(within(gaveta).getByRole('button', { name: 'Desfazer registro' }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith('reabrir_visita', { p_visita_id: 'vis-naofeita' }));
+    expect(await screen.findByText('Visita de Dona Maria voltou para marcadas.')).toBeInTheDocument();
+  });
+  it('a confirmação da visita feita com cesta entregue fala do estoque', async () => {
+    renderRota('/app/registros', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: 'Desfazer registro da visita de Família Lima' }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent('A visita volta para as marcadas e a cesta volta para o estoque.');
+  });
+  it('erro ao desfazer mostra o alerta com a frase do app', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } });
+    renderRota('/app/registros', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: 'Desfazer registro da visita de Dona Maria' }));
+    await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Desfazer registro' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(ERRO_REDE);
+  });
+});

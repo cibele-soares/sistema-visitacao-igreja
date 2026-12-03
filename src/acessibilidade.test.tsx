@@ -78,6 +78,8 @@ describe.each([
   ['/app/visitas', 'Marcadas'],
   ['/app/visitas/nova', 'Qual família vai receber a visita?'],
   ['/app/cestas', 'Cesta de Dona Maria'],
+  ['/app/registros', 'Visitas registradas'],
+  ['/app/registros/vis-hoje', 'A visita aconteceu?'],
 ])('axe em %s como responsável', (rota, espera) => {
   it('não tem violações', async () => {
     const { container } = renderRota(rota, { responsavel: tabelasResponsavel() });

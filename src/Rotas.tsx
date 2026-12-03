@@ -9,7 +9,9 @@ import { RequerPapel } from "@/telas/app/Guardas";
 import { LayoutApp } from "@/telas/app/LayoutApp";
 import { PerfilVoluntario } from "@/telas/app/PerfilVoluntario";
 import { PorPapel } from "@/telas/app/PorPapel";
+import { MaisRegistros } from "@/telas/responsavel/MaisRegistros";
 import { Cestas } from "@/telas/intranet/Cestas";
+import { RegistroIntranet } from "@/telas/intranet/RegistroIntranet";
 import { Hoje } from "@/telas/responsavel/Hoje";
 import { MaisPerfil } from "@/telas/responsavel/MaisPerfil";
 import { NovaVisita } from "@/telas/responsavel/NovaVisita";
@@ -97,8 +99,8 @@ export function Rotas() {
             <Route path="grupos" element={<Titulo t="Grupos" />} />
             <Route path="cestas" element={<Cestas />} />
             <Route path="duvidas" element={<Titulo t="Dúvidas" />} />
-            <Route path="registros" element={<Titulo t="Registros" />} />
-            <Route path="registros/:id" element={<Titulo t="Registro" />} />
+            <Route path="registros" element={<MaisRegistros />} />
+            <Route path="registros/:id" element={<RegistroIntranet />} />
           </Route>
         </Route>
 
