@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { supabase } from '@/integrations/supabase/client';
-import { tabelasResponsavel } from '@/test/area-responsavel';
+import { emitirAuth, tabelasResponsavel } from '@/test/area-responsavel';
 import { ERRO_REDE } from '@/dados/responsavel/erros';
 import { renderRota } from '@/test/render';
 import { hojeISO } from '@/util/datas';
@@ -45,6 +45,29 @@ describe('Cestas do responsável', () => {
     expect(within(cartao).getByRole('button', { name: 'Pôr mais 1 kg de Arroz' })).toBeDisabled();
     soltar({ data: null, error: null });
     await waitFor(() => expect(within(cartao).getByLabelText('Quantidade de Arroz')).toBeEnabled());
+  });
+  it('digitar 10 com o servidor lento salva uma vez, com 10, ao sair do campo', async () => {
+    let soltar: (v: unknown) => void = () => {};
+    rpc.mockImplementation(() => new Promise((ok) => { soltar = ok; }));
+    renderRota('/app/cestas', { responsavel: tabelasResponsavel() });
+    const cartao = await screen.findByRole('region', { name: 'Cesta de Dona Maria' });
+    const campo = within(cartao).getByLabelText('Quantidade de Arroz');
+    await userEvent.clear(campo);
+    await userEvent.type(campo, '10');
+    expect(rpc).not.toHaveBeenCalledWith('definir_item_cesta', expect.anything());
+    await userEvent.tab();
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith('definir_item_cesta', { p_visita_id: 'vis-hoje', p_alimento_id: 'arroz', p_quantidade: 10 }));
+    expect(rpc.mock.calls.filter((c) => c[0] === 'definir_item_cesta')).toHaveLength(1);
+    await act(async () => { soltar({ data: null, error: null }); });
+  });
+  it('Enter confirma o número digitado', async () => {
+    rpc.mockResolvedValue({ data: null, error: null });
+    renderRota('/app/cestas', { responsavel: tabelasResponsavel() });
+    const cartao = await screen.findByRole('region', { name: 'Cesta de Dona Maria' });
+    const campo = within(cartao).getByLabelText('Quantidade de Arroz');
+    await userEvent.clear(campo);
+    await userEvent.type(campo, '1{Enter}');
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith('definir_item_cesta', { p_visita_id: 'vis-hoje', p_alimento_id: 'arroz', p_quantidade: 1 }));
   });
   it('a visita sem dia aparece com Sem dia marcado', async () => {
     renderRota('/app/cestas', { responsavel: tabelasResponsavel() });
@@ -141,6 +164,24 @@ describe('Registro pela intranet', () => {
     expect(upd.valores).not.toHaveProperty('cesta_entregue');
     expect(chamadasDe('reabrir_visita')).toHaveLength(0);
     expect(chamadasDe('finalizar_visita')).toHaveLength(0);
+  });
+  it('editar um registro feito sem data deixa o dia em branco e pede para escolher', async () => {
+    const t = tabelasResponsavel();
+    t.visitas!.find((v) => v.id === 'vis-feita')!.data_visita = null;
+    renderRota('/app/registros/vis-feita', { responsavel: t });
+    expect(await screen.findByLabelText('Dia da visita')).toHaveValue('');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar registro' }));
+    expect(await screen.findByText('Escolha o dia da visita.')).toBeInTheDocument();
+  });
+  it('digitar no registro e o Supabase renovar o token não apaga o texto', async () => {
+    renderRota('/app/registros/vis-hoje', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: 'A visita aconteceu' }));
+    const campo = screen.getByLabelText('Como foi');
+    await userEvent.type(campo, 'Meio escrito');
+    await emitirAuth('TOKEN_REFRESHED', { access_token: 't2', user: { id: 'u1', email: 'cibele@igreja.org' } }, true);
+    // Mesmo elemento: a tela não foi desmontada e remontada no meio.
+    expect(screen.getByLabelText('Como foi')).toBe(campo);
+    expect(campo).toHaveValue('Meio escrito');
   });
   it('visita não feita mostra o aviso falando de Desfazer registro', async () => {
     renderRota('/app/registros/vis-naofeita', { responsavel: tabelasResponsavel() });
@@ -250,6 +291,15 @@ describe('Voluntários do responsável', () => {
     expect(within(ana).getByText('Líder')).toBeInTheDocument();
     expect(within(ana).getByText('30 anos')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Copiar código ABCDEFGH23 de Ana' })).toBeInTheDocument();
+  });
+  it('Copiar na lista avisa "Código copiado." só quando a cópia deu certo', async () => {
+    const writeText = vi.fn().mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('negado'));
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    renderRota('/app/voluntarios', { responsavel: tabelasResponsavel() });
+    const botao = await screen.findByRole('button', { name: 'Copiar código ABCDEFGH23 de Ana' });
+    await userEvent.click(botao);
+    expect(await screen.findByText('Código copiado.')).toHaveAttribute('role', 'status');
+    expect(writeText).toHaveBeenCalledWith('ABCDEFGH23');
   });
   it('editar a Carla mostra o texto antigo e salvar com idade 40 mantém a disponibilidade', async () => {
     const { banco } = renderRota('/app/voluntarios', { responsavel: tabelasResponsavel() });

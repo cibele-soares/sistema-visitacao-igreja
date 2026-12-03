@@ -6,7 +6,7 @@ import { Etiqueta } from '@/componentes/Etiqueta';
 import { Pagina } from '@/componentes/Pagina';
 import { pessoaDaVisita, useAreaVoluntario } from '@/dados/voluntario/AreaVoluntario';
 import { hojeISO, quandoVisita } from '@/util/datas';
-import { linkTelefone } from './DetalheVisita';
+import { linkTelefone } from '@/util/telefone';
 
 export function MeuGrupo() {
   const { area, acoes } = useAreaVoluntario();

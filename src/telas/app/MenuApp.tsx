@@ -36,7 +36,7 @@ export function MenuApp() {
   const novidades = !!estado && (estado.duvidas.some((d) => !d.respondida) || esperandoRegistro(estado).length > 0);
 
   const sairDaConta = () => {
-    void sair().finally(() => navigate('/entrar', { replace: true }));
+    void sair().finally(() => navigate(p.responsavel ? '/entrar?como=responsavel' : '/entrar', { replace: true }));
   };
 
   const link = (item: ItemMenu, i: number, naGaveta = false) => {

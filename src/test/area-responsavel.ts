@@ -162,3 +162,23 @@ export function instalarBancoFalso(tabelas: Tabelas): BancoFalso {
 
   return banco;
 }
+
+// Simula o Supabase avisando o app (TOKEN_REFRESHED, USER_UPDATED, SIGNED_OUT) e deixa o React pintar o que mudou.
+// `perfilLento`: a leitura do perfil demora, para um remount indevido (loading=true) aparecer antes de terminar.
+export async function emitirAuth(evento: string, sessao: unknown, perfilLento = false) {
+  const { act } = await import("@testing-library/react");
+  const ouvinte = vi.mocked(supabase.auth.onAuthStateChange).mock.calls.at(-1)![0] as (e: string, s: unknown) => void;
+  if (perfilLento) {
+    const from = vi.mocked(supabase.from);
+    const original = from.getMockImplementation()!;
+    from.mockImplementation(((tabela: string) => {
+      const q = original(tabela as never) as { maybeSingle: () => PromiseLike<unknown> };
+      if (tabela === "perfis") {
+        const real = q.maybeSingle.bind(q);
+        q.maybeSingle = () => ({ then: (ok: never, nok: never) => new Promise((r) => setTimeout(r, 80)).then(() => real()).then(ok, nok) });
+      }
+      return q;
+    }) as never);
+  }
+  await act(async () => { ouvinte(evento, sessao); await new Promise((r) => setTimeout(r, 30)); });
+}

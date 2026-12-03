@@ -19,7 +19,7 @@ export function SairDoSite() {
           texto: perfil === 'responsavel' ? 'Para entrar de novo, use seu e-mail e senha.' : 'Para entrar de novo, digite o seu código.',
           rotuloAcao: 'Sair do site',
           icone: SignOut,
-          aoConfirmar: () => { void sair().finally(() => navigate('/entrar', { replace: true })); },
+          aoConfirmar: () => { void sair().finally(() => navigate(perfil === 'responsavel' ? '/entrar?como=responsavel' : '/entrar', { replace: true })); },
         })}
       >
         Sair do site

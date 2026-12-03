@@ -5,8 +5,7 @@ import { BotaoPrincipal } from '@/componentes/BotaoPrincipal';
 import { Etiqueta } from '@/componentes/Etiqueta';
 import { Pagina } from '@/componentes/Pagina';
 import { useAreaResponsavel } from '@/dados/responsavel/AreaResponsavel';
-import { linkTelefone } from '@/telas/voluntario/DetalheVisita';
-import { linkWhatsApp } from '@/util/telefone';
+import { linkTelefone, linkWhatsApp } from '@/util/telefone';
 import { useEnvio } from '@/util/useEnvio';
 
 const ABAS = [

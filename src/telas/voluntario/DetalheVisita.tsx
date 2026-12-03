@@ -8,10 +8,7 @@ import { useAreaResponsavelSeHouver } from '@/dados/responsavel/AreaResponsavel'
 import type { Visita } from '@/dados/tipos';
 import { pessoaDaVisita, useAreaVoluntarioSeHouver } from '@/dados/voluntario/AreaVoluntario';
 import { formatarDataLonga, hojeISO } from '@/util/datas';
-
-export function linkTelefone(telefone: string): string {
-  return `tel:+55${telefone.replace(/\D/g, '')}`;
-}
+import { linkTelefone } from '@/util/telefone';
 
 // O bairro vem vazio da produção: o mapa usa só o endereço.
 export function linkMapa(endereco: string): string {

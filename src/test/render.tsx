@@ -1,4 +1,4 @@
-import { vi } from "vitest";
+import { beforeAll, vi } from "vitest";
 import { act, render } from "@testing-library/react";
 import { MotionConfig } from "motion/react";
 import { MemoryRouter } from "react-router-dom";
@@ -8,6 +8,9 @@ import { salvarSessaoVoluntario } from "@/dados/voluntario/sessao";
 import { supabase } from "@/integrations/supabase/client";
 import { instalarBancoFalso, type Tabelas } from "@/test/area-responsavel";
 import { LetraProvider } from "@/util/letra";
+
+// A área /app é carregada sob demanda; carrega uma vez antes dos testes, fora do tempo de cada um.
+beforeAll(() => import("@/AreaApp"), 60_000);
 
 // Sempre com AuthProvider. Com tokenVoluntario, entra já como voluntário; com responsavel, já logado como admin no banco falso.
 export function renderRota(rota: string, opcoes: { tokenVoluntario?: string; responsavel?: Tabelas } = {}) {

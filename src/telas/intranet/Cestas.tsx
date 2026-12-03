@@ -81,6 +81,16 @@ function CartaoCesta({ visita }: { visita: Visita }) {
     });
   };
 
+  // Digitar só mexe no rascunho; salva ao sair do campo ou no Enter (senão "10" salvaria o 1 e perderia o 0).
+  const confirmando = useRef(false);
+  const confirmar = async (alimentoId: string, atual: number) => {
+    if (rascunho?.alimentoId !== alimentoId || confirmando.current) return;
+    const n = Number(rascunho.valor);
+    if (rascunho.valor.trim() === '' || !(n > 0) || !Number.isInteger(n) || n === atual) { setRascunho(null); return; }
+    confirmando.current = true;
+    try { await mudar(alimentoId, n); } finally { confirmando.current = false; setRascunho(null); }
+  };
+
   return (
     <section aria-labelledby={titulo} className="flex flex-col gap-3 rounded-cartao border-2 border-borda bg-cartao p-4">
       <h2 id={titulo} className="text-titulo">Cesta de {nome}</h2>
@@ -109,13 +119,9 @@ function CartaoCesta({ visita }: { visita: Visita }) {
                   step={1}
                   disabled={enviando}
                   value={rascunho?.alimentoId === a.id ? rascunho.valor : quantidade}
-                  onChange={(e) => {
-                    const n = Number(e.target.value);
-                    if (!(n > 0) || !Number.isInteger(n)) { setRascunho({ alimentoId: a.id, valor: e.target.value }); return; }
-                    setRascunho(null);
-                    void mudar(a.id, n);
-                  }}
-                  onBlur={() => setRascunho(null)}
+                  onChange={(e) => setRascunho({ alimentoId: a.id, valor: e.target.value })}
+                  onBlur={() => void confirmar(a.id, quantidade)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void confirmar(a.id, quantidade); } }}
                   className="min-h-toque w-20 rounded-botao border-2 border-borda bg-cartao text-center text-titulo disabled:text-secundario"
                 />
                 {/* Sem estoque livre o "+" trava: tocar e nada acontecer confunde mais que o botão apagado. */}

@@ -24,8 +24,8 @@ import { useEnvio } from '@/util/useEnvio';
 type Aba = 'lista' | 'presenca';
 type AoCodigo = (c: { nome: string; codigo: string }) => void;
 
-// Se a cópia falhar, o código continua na tela.
-const copiar = (texto: string) => { Promise.resolve().then(() => navigator.clipboard.writeText(texto)).catch(() => {}); };
+// Se a cópia falhar, o código continua na tela e nada é anunciado.
+const copiar = (texto: string, aoCopiar: () => void) => { Promise.resolve().then(() => navigator.clipboard.writeText(texto)).then(aoCopiar, () => {}); };
 
 // `atual` entra na lista quando é uma casa antiga que não está mais nas opções, para não sumir ao editar.
 export function OpcoesCasas({ atual = '' }: { atual?: string }) {
@@ -50,13 +50,14 @@ const ABAS: { id: Aba; rotulo: string }[] = [
 export function Voluntarios() {
   const [aba, setAba] = useState<Aba>('lista');
   const [codigo, setCodigo] = useState<{ nome: string; codigo: string } | null>(null);
+  const [copiado, setCopiado] = useState(false);
 
   return (
     <Pagina titulo="Voluntários" largo>
       <AbasSecao rotulo="Pessoas" itens={ABAS_PESSOAS} />
       <div className="grid grid-cols-2 gap-2 md:max-w-md" role="group" aria-label="Visão dos voluntários">
         {ABAS.map(({ id, rotulo }) => (
-          <button key={id} type="button" aria-pressed={aba === id} onClick={() => { setAba(id); setCodigo(null); }}
+          <button key={id} type="button" aria-pressed={aba === id} onClick={() => { setAba(id); setCodigo(null); setCopiado(false); }}
             className={`flex min-h-toque items-center justify-center rounded-botao border-2 border-primaria px-2 text-corpo font-bold ${aba === id ? 'bg-primaria text-sobre-primaria' : 'bg-cartao text-primaria'}`}>
             {rotulo}
           </button>
@@ -68,11 +69,12 @@ export function Voluntarios() {
           <h2 className="text-titulo">Código de {codigo.nome}</h2>
           <p className="text-corpo">Entregue este código para a pessoa entrar no site:</p>
           <p data-testid="codigo-gerado" className="select-all text-center text-[2.5rem] font-bold tracking-widest text-primaria">{codigo.codigo}</p>
-          <BotaoPrincipal variante="secundario" icone={Copy} onClick={() => copiar(codigo.codigo)}>Copiar código</BotaoPrincipal>
+          <BotaoPrincipal variante="secundario" icone={Copy} onClick={() => copiar(codigo.codigo, () => setCopiado(true))}>Copiar código</BotaoPrincipal>
+          <p role="status" className="text-corpo font-bold text-sucesso">{copiado ? 'Código copiado.' : ''}</p>
         </section>
       )}
 
-      {aba === 'lista' && <ListaGeral aoCadastrar={setCodigo} />}
+      {aba === 'lista' && <ListaGeral aoCadastrar={(c) => { setCodigo(c); setCopiado(false); }} />}
       {aba === 'presenca' && <Presenca />}
     </Pagina>
   );
@@ -147,7 +149,7 @@ function ListaGeral({ aoCadastrar }: { aoCadastrar: AoCodigo }) {
           {
             titulo: 'Código',
             celula: (v) => (
-              <button type="button" onClick={() => copiar(v.codigo)} aria-label={`Copiar código ${v.codigo} de ${v.nome}`}
+              <button type="button" onClick={() => copiar(v.codigo, () => setMensagem('Código copiado.'))} aria-label={`Copiar código ${v.codigo} de ${v.nome}`}
                 className="inline-flex min-h-toque items-center gap-2 rounded-botao border-2 border-primaria bg-cartao px-3 font-bold text-primaria">
                 Copiar
                 <Copy className="h-5 w-5" aria-hidden="true" />

@@ -1,6 +1,10 @@
 import "@testing-library/jest-dom/vitest";
 import { vi } from "vitest";
+import { configure } from "@testing-library/react";
 import { MotionGlobalConfig } from "motion/react";
+
+// A área /app é carregada sob demanda: o primeiro teste que a abre espera o módulo chegar.
+configure({ asyncUtilTimeout: 5000 });
 
 // Nos testes as animações terminam na hora: sem elemento "saindo" duplicado na tela.
 MotionGlobalConfig.skipAnimations = true;

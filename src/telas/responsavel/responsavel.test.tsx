@@ -3,12 +3,14 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { supabase } from '@/integrations/supabase/client';
 import { areaJson } from '@/test/area-voluntario';
-import { tabelasResponsavel } from '@/test/area-responsavel';
+import { emitirAuth, tabelasResponsavel } from '@/test/area-responsavel';
 import { renderRota } from '@/test/render';
 import { ERRO_REDE } from '@/dados/responsavel/erros';
 
 const rpc = vi.mocked(supabase.rpc) as unknown as ReturnType<typeof vi.fn>;
 const auth = supabase.auth as unknown as Record<string, ReturnType<typeof vi.fn>>;
+
+const sessaoAdmin = { access_token: 't2', user: { id: 'u1', email: 'cibele@igreja.org' } };
 
 beforeEach(() => { sessionStorage.clear(); rpc.mockReset(); auth.updateUser.mockClear(); auth.signOut.mockClear(); });
 
@@ -55,6 +57,22 @@ describe('Perfil do responsável', () => {
     await waitFor(() => expect(auth.updateUser).toHaveBeenCalledWith({ password: 'senha-nova-123' }));
     expect(await screen.findByText('Senha alterada.')).toBeInTheDocument();
   });
+  it('a confirmação "Senha alterada." continua na tela quando o Supabase avisa USER_UPDATED', async () => {
+    renderRota('/app/perfil', { responsavel: tabelasResponsavel() });
+    await userEvent.type(await screen.findByLabelText('Nova senha'), 'senha-nova-123');
+    await userEvent.type(screen.getByLabelText('Confirmar nova senha'), 'senha-nova-123');
+    await userEvent.click(screen.getByRole('button', { name: 'Alterar senha' }));
+    const aviso = await screen.findByText('Senha alterada.');
+    await emitirAuth('USER_UPDATED', sessaoAdmin, true);
+    expect(screen.getByText('Senha alterada.')).toBe(aviso);
+  });
+  it('a sessão do responsável que acaba leva para a entrada do responsável', async () => {
+    renderRota('/app/perfil', { responsavel: tabelasResponsavel() });
+    await screen.findByLabelText('Nova senha');
+    await emitirAuth('SIGNED_OUT', null);
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
+    expect(screen.getByLabelText('E-mail')).toBeInTheDocument();
+  });
   it('senha curta não chama o servidor', async () => {
     renderRota('/app/perfil', { responsavel: tabelasResponsavel() });
     await userEvent.type(await screen.findByLabelText('Nova senha'), 'curta');
@@ -97,6 +115,7 @@ describe('Perfil do responsável', () => {
     expect(gaveta).toHaveTextContent('Para entrar de novo, use seu e-mail e senha.');
     await userEvent.click(within(gaveta).getByRole('button', { name: 'Sair do site' }));
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
+    expect(screen.getByLabelText('E-mail')).toBeInTheDocument();
     expect(auth.signOut).toHaveBeenCalled();
   });
 });
@@ -112,7 +131,7 @@ describe('Painel do responsável', () => {
     expect(await screen.findByRole('link', { name: /1 pedido pendente/ })).toHaveAttribute('href', '/app/pedidos');
     expect(screen.getByRole('link', { name: /2 visitas esperando registro/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /1 dúvida sem resposta/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: '1 itens acabando' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '1 item acabando' })).toBeInTheDocument();
   });
   it('a próxima visita sem dia aparece com Sem dia marcado', async () => {
     renderRota('/app', { responsavel: tabelasResponsavel() });
@@ -139,6 +158,27 @@ describe('Painel do responsável', () => {
     await userEvent.type(campo, digitado);
     await userEvent.click(screen.getByRole('button', { name: 'Salvar saldo' }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith('definir_saldo_mercado_pago', { p_valor: esperado }));
+  });
+  it.each(['1.25', '10.5'])('saldo "%s" é recusado: o ponto só separa milhar', async (digitado) => {
+    renderRota('/app', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: /Saldo Mercado Pago/ }));
+    const campo = screen.getByLabelText('Saldo Mercado Pago (R$)');
+    await userEvent.clear(campo);
+    await userEvent.type(campo, digitado);
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar saldo' }));
+    expect(await screen.findByText('Digite um valor válido. Exemplo: 1250,50')).toBeInTheDocument();
+    expect(rpc).not.toHaveBeenCalledWith('definir_saldo_mercado_pago', expect.anything());
+  });
+  it('os números do painel concordam no singular e no plural', async () => {
+    const t = tabelasResponsavel();
+    renderRota('/app', { responsavel: t });
+    expect(await screen.findByRole('link', { name: '1 item acabando' })).toBeInTheDocument();
+    const secao = screen.getByRole('region', { name: 'Números de hoje' });
+    const nomes = within(secao).getAllByRole('link').map((l) => l.getAttribute('aria-label'));
+    expect(nomes).toContain('1 visita feita');
+    expect(nomes).toContain('1 cesta entregue');
+    expect(nomes).toContain('2 visitas marcadas');
+    expect(nomes.some((n) => /^1 (visitas|cestas|itens|famílias|voluntários|grupos)/.test(n ?? ''))).toBe(false);
   });
   it('saldo "1e3" é recusado e não chama o servidor', async () => {
     renderRota('/app', { responsavel: tabelasResponsavel() });

@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
+import { Navigate } from 'react-router-dom';
 import { Esqueleto } from '@/componentes/Esqueleto';
 import { useAuth } from '@/context/AuthContext';
 import type { Papeis } from '@/dados/papeis';
@@ -15,7 +16,11 @@ export interface Sessao {
 // Quem está logado como admin é responsável; o resto é voluntário (que sem código volta para /entrar).
 export function AreaDaSessao({ children }: { children: ReactNode }) {
   const { isAdmin, loading } = useAuth();
+  // Quem era responsável e perdeu a sessão (venceu, ou saiu em outra aba) volta para a entrada do responsável.
+  const foiResponsavel = useRef(false);
+  if (isAdmin) foiResponsavel.current = true;
   if (loading) return <Esqueleto rotulo="Carregando" />;
+  if (!isAdmin && foiResponsavel.current) return <Navigate to="/entrar?como=responsavel" replace />;
   return isAdmin
     ? <AreaResponsavelProvider>{children}</AreaResponsavelProvider>
     : <AreaVoluntarioProvider>{children}</AreaVoluntarioProvider>;

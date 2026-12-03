@@ -14,6 +14,8 @@ import { useEnvio } from '@/util/useEnvio';
 import { formatarDataLonga, formatarDataNumerica, hojeISO, quandoVisita } from '@/util/datas';
 
 // Cada número leva para a tela onde ele se resolve.
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+
 function Numero({ valor, rotulo, aria, para, alerta = false }: { valor: string; rotulo: string; aria: string; para: string; alerta?: boolean }) {
   return (
     <Link to={para} aria-label={aria} className="flex flex-col gap-1 bg-cartao p-4">
@@ -53,7 +55,8 @@ function SaldoMercadoPago() {
         evento.preventDefault();
         // O ponto é sempre separador de milhar; só a vírgula separa os centavos.
         const limpo = valor.trim().replace(/\./g, '');
-        if (!/^\d+(,\d{1,2})?$/.test(limpo)) return setInvalido('Digite um valor válido. Exemplo: 1250,50');
+        // "1.25" ou "10.5": o ponto só separa milhar, então 1 ou 2 dígitos depois dele é engano.
+        if (/\.\d{1,2}(,|$)/.test(valor.trim()) || !/^\d+(,\d{1,2})?$/.test(limpo)) return setInvalido('Digite um valor válido. Exemplo: 1250,50');
         const numero = Number(limpo.replace(',', '.'));
         setInvalido('');
         // Na falha o formulário fica aberto, com o valor digitado.
@@ -112,13 +115,13 @@ export function Hoje() {
       </section>
 
       <section aria-label="Números de hoje" className="grid grid-cols-2 gap-[2px] overflow-hidden rounded-cartao border-2 border-borda bg-superficie md:grid-cols-4">
-        <Numero valor={String(marcadas.length)} rotulo="Visitas marcadas" aria={`${marcadas.length} visitas marcadas`} para="/app/visitas" />
-        <Numero valor={String(feitas)} rotulo="Visitas feitas" aria={`${feitas} visitas feitas`} para="/app/registros" />
-        <Numero valor={String(cestas)} rotulo="Cestas entregues" aria={`${cestas} cestas entregues`} para="/app/registros" />
-        <Numero valor={String(acabando)} rotulo="Itens acabando" aria={`${acabando} itens acabando`} para="/app/alimentos" alerta={acabando > 0} />
-        <Numero valor={String(estado.pessoas.length)} rotulo="Famílias cadastradas" aria={`${estado.pessoas.length} famílias cadastradas`} para="/app/familias" />
-        <Numero valor={String(estado.voluntarios.length)} rotulo="Voluntários" aria={`${estado.voluntarios.length} voluntários`} para="/app/voluntarios" />
-        <Numero valor={String(estado.grupos.length)} rotulo="Grupos" aria={`${estado.grupos.length} grupos`} para="/app/grupos" />
+        <Numero valor={String(marcadas.length)} rotulo="Visitas marcadas" aria={`${plural(marcadas.length, 'visita marcada', 'visitas marcadas')}`} para="/app/visitas" />
+        <Numero valor={String(feitas)} rotulo="Visitas feitas" aria={`${plural(feitas, 'visita feita', 'visitas feitas')}`} para="/app/registros" />
+        <Numero valor={String(cestas)} rotulo="Cestas entregues" aria={`${plural(cestas, 'cesta entregue', 'cestas entregues')}`} para="/app/registros" />
+        <Numero valor={String(acabando)} rotulo="Itens acabando" aria={`${plural(acabando, 'item acabando', 'itens acabando')}`} para="/app/alimentos" alerta={acabando > 0} />
+        <Numero valor={String(estado.pessoas.length)} rotulo="Famílias cadastradas" aria={`${plural(estado.pessoas.length, 'família cadastrada', 'famílias cadastradas')}`} para="/app/familias" />
+        <Numero valor={String(estado.voluntarios.length)} rotulo="Voluntários" aria={`${plural(estado.voluntarios.length, 'voluntário', 'voluntários')}`} para="/app/voluntarios" />
+        <Numero valor={String(estado.grupos.length)} rotulo="Grupos" aria={`${plural(estado.grupos.length, 'grupo', 'grupos')}`} para="/app/grupos" />
         <SaldoMercadoPago />
       </section>
 

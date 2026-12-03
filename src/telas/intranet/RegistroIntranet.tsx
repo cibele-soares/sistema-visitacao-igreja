@@ -26,7 +26,8 @@ export function RegistroIntranet() {
   const editando = inicial === 'feita';
   const [d, setD] = useState({
     aconteceu: editando ? true : (null as boolean | null),
-    data: visita?.registro?.data || hojeISO(),
+    // Registro feito sem data fica com o campo vazio: não troca a data do histórico por hoje em silêncio.
+    data: editando ? (visita?.registro?.data ?? '') : hojeISO(),
     relato: visita?.registro?.relato ?? '',
     cestaEntregue: visita?.registro?.cestaEntregue ?? (null as boolean | null),
     oracao: visita?.registro?.pedidoOracao ?? '',
