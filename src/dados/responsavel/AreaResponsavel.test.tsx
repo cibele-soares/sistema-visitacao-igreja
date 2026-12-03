@@ -129,6 +129,23 @@ describe("AreaResponsavelProvider", () => {
       .rejects.toThrow("Essa visita não está mais registrada.");
   });
 
+  it("removerVisita não apaga visita que já foi registrada", async () => {
+    montar();
+    await screen.findByText(/Dona Maria/);
+    await expect(ctx.acoes.removerVisita("vis-feita")).rejects.toThrow("Essa visita não está mais registrada.");
+    await expect(ctx.acoes.removerVisita("vis-naofeita")).rejects.toThrow("Essa visita não está mais registrada.");
+    expect(banco.tabelas.visitas!.map((v) => v.id)).toContain("vis-feita");
+    await act(async () => { await ctx.acoes.removerVisita("vis-hoje"); });
+    expect(banco.tabelas.visitas!.map((v) => v.id)).not.toContain("vis-hoje");
+  });
+
+  it("alternarPresenca que já estava marcada no banco conta como feito", async () => {
+    montar();
+    await screen.findByText(/Dona Maria/);
+    banco.falharNa("visita_presencas", "insert", "duplicate key", "23505");
+    await act(async () => { await expect(ctx.acoes.alternarPresenca("vis-hoje", "bruno")).resolves.toBeUndefined(); });
+  });
+
   it("erro do banco chega com a mensagem e o código", async () => {
     montar();
     await screen.findByText(/Dona Maria/);

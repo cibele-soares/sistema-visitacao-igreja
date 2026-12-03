@@ -60,6 +60,10 @@ describe("textoDoErro", () => {
       "Esse item está ligado a outros dados e não pode ser removido.",
     );
     expect(textoDoErro(new Error("Nome do grupo inválido"))).toBe("O nome do grupo precisa ter pelo menos 2 letras.");
+    expect(textoDoErro(new Error("Visita já foi concluída"))).toBe("Essa visita mudou enquanto você mexia. A lista foi atualizada.");
+    expect(textoDoErro(new Error("Estoque insuficiente. Disponível para reserva: 3"))).toBe(
+      "Falta alimento no estoque para esta cesta. Tire itens da cesta ou marque que a cesta não foi entregue.",
+    );
     expect(textoDoErro(new Error("Failed to fetch"))).toBe(ERRO_REDE);
     expect(textoDoErro("qualquer coisa")).toBe(ERRO_REDE);
   });

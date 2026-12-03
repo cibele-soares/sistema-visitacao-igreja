@@ -182,7 +182,12 @@ export function AreaResponsavelProvider({ children }: { children: ReactNode }) {
         await depois();
         return visita!.id; // single() já falha sem linha
       },
-      removerVisita: (id) => feito(supabase.from("visitas").delete().eq("id", id)),
+      removerVisita: async (id) => {
+        // Só visita ainda marcada: se alguém registrou nesse meio tempo, não apaga o registro.
+        const linhas = conferir(await supabase.from("visitas").delete().eq("id", id).eq("realizada", false).eq("nao_realizada", false).select("id"));
+        if (!linhas?.length) throw new Error("Essa visita não está mais registrada.");
+        await depois();
+      },
       definirItemCesta: async (visitaId, alimentoId, quantidade) => {
         await chamar("definir_item_cesta", { p_visita_id: visitaId, p_alimento_id: alimentoId, p_quantidade: quantidade });
         await depois();
@@ -225,9 +230,13 @@ export function AreaResponsavelProvider({ children }: { children: ReactNode }) {
       },
       alternarPresenca: (visitaId, voluntarioId) => {
         const presente = estadoRef.current?.visitas.find((v) => v.id === visitaId)?.presentes?.includes(voluntarioId);
-        return presente
-          ? feito(supabase.from("visita_presencas").delete().eq("visita_id", visitaId).eq("voluntario_id", voluntarioId))
-          : feito(supabase.from("visita_presencas").insert({ visita_id: visitaId, voluntario_id: voluntarioId }));
+        if (presente) return feito(supabase.from("visita_presencas").delete().eq("visita_id", visitaId).eq("voluntario_id", voluntarioId));
+        return (async () => {
+          const { error } = await supabase.from("visita_presencas").insert({ visita_id: visitaId, voluntario_id: voluntarioId });
+          // 23505: já estava marcada (o líder marcou antes da nossa recarga); o resultado é o mesmo.
+          if (error && error.code !== "23505") throw falha(error);
+          await depois();
+        })();
       },
 
       criarGrupo: async (nome, voluntarioIds, liderId) => {
