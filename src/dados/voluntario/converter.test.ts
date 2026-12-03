@@ -42,3 +42,16 @@ describe("sessão", () => {
     expect(lerTokenVoluntario()).toBe("t");
   });
 });
+
+describe("converterAlimentos", () => {
+  it("aceita o formato válido", async () => {
+    const { converterAlimentos } = await import("./AreaVoluntario");
+    expect(converterAlimentos({ podeControlarAlimentos: true, meusAlimentos: [{ id: "a", nome: "Arroz", quantidade: 1, unidade: "kg", casaOracao: "X", dataEntrada: "2026-01-01" }] }))
+      .toEqual([{ id: "a", nome: "Arroz", quantidade: 1, unidade: "kg", casaOracao: "X", entrada: "2026-01-01" }]);
+  });
+  it("formato inválido lança erro", async () => {
+    const { converterAlimentos } = await import("./AreaVoluntario");
+    expect(() => converterAlimentos({ podeControlarAlimentos: true })).toThrow("Resposta inválida do servidor.");
+    expect(() => converterAlimentos({ meusAlimentos: [] })).toThrow("Resposta inválida do servidor.");
+  });
+});

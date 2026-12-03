@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import type { Database, Json } from "@/integrations/supabase/types";
 import { Esqueleto } from "@/componentes/Esqueleto";
 import type { Alimento, Pessoa, Visita } from "@/dados/tipos";
 import { hojeISO } from "@/util/datas";
@@ -19,9 +20,16 @@ interface Contexto { area: AreaVoluntario; meusAlimentos: Alimento[]; acoes: Aco
 
 const Ctx = createContext<Contexto | null>(null);
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
-function converterAlimentos(info: any): Alimento[] {
-  return (info?.meusAlimentos ?? []).map((a: any): Alimento => ({
+type Funcao = keyof Database["public"]["Functions"];
+type ArgsSemToken<N extends Funcao> = Omit<Database["public"]["Functions"][N]["Args"], "p_token">;
+
+export function converterAlimentos(json: unknown): Alimento[] {
+  const info = json as { podeControlarAlimentos?: unknown; meusAlimentos?: unknown } | null;
+  if (!info || typeof info.podeControlarAlimentos !== "boolean" || !Array.isArray(info.meusAlimentos)) {
+    throw new Error("Resposta inválida do servidor.");
+  }
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return info.meusAlimentos.map((a: any): Alimento => ({
     id: a.id, nome: a.nome, quantidade: a.quantidade, unidade: a.unidade, casaOracao: a.casaOracao ?? "", entrada: a.dataEntrada,
   }));
 }
@@ -33,7 +41,7 @@ export function AreaVoluntarioProvider({ children }: { children: ReactNode }) {
   const [area, setArea] = useState<AreaVoluntario | null>(null);
   const [meusAlimentos, setMeusAlimentos] = useState<Alimento[]>([]);
   const [falha, setFalha] = useState<string | null>(null);
-  const tokenRef = useRef(token);
+  const tokenRef = useRef(token ?? "");
 
   const expirou = useCallback(() => {
     limparSessaoVoluntario();
@@ -41,13 +49,13 @@ export function AreaVoluntarioProvider({ children }: { children: ReactNode }) {
   }, [navigate]);
 
   // Chama a RPC; sessão vencida vira navegação, outro erro chega a quem chamou.
-  const chamar = useCallback(async (nome: string, params: Record<string, unknown> = {}): Promise<any> => {
-    const { data, error } = await (supabase.rpc as any)(nome, { p_token: tokenRef.current, ...params });
+  const chamar = useCallback(async <N extends Funcao>(nome: N, params?: ArgsSemToken<N>): Promise<Json> => {
+    const { data, error } = await supabase.rpc(nome, { p_token: tokenRef.current, ...params } as Database["public"]["Functions"][N]["Args"]);
     if (error) {
       if (error.message?.includes("Sessão inválida ou expirada")) expirou();
       throw new Error(error.message);
     }
-    return data;
+    return data as Json;
   }, [expirou]);
 
   useEffect(() => {
@@ -64,7 +72,7 @@ export function AreaVoluntarioProvider({ children }: { children: ReactNode }) {
   }, [token, chamar]);
 
   const acoes = useMemo<AcoesVoluntario>(() => {
-    const trocarArea = async (nome: string, params: Record<string, unknown>) => setArea(converterArea(await chamar(nome, params)));
+    const trocarArea = async <N extends Funcao>(nome: N, params: ArgsSemToken<N>) => setArea(converterArea(await chamar(nome, params)));
     return {
       registrarVisita: (visitaId, r) => trocarArea("voluntario_finalizar_visita", {
         p_visita_id: visitaId, p_data_visita: hojeISO(), p_observacoes: r.relato, p_pedido_oracao: r.pedidoOracao, p_cesta_entregue: r.cestaEntregue,
@@ -78,7 +86,7 @@ export function AreaVoluntarioProvider({ children }: { children: ReactNode }) {
       },
       sair: async () => {
         try {
-          await (supabase.rpc as any)("voluntario_logout", { p_token: tokenRef.current });
+          await supabase.rpc("voluntario_logout", { p_token: tokenRef.current });
         } finally {
           limparSessaoVoluntario();
         }
