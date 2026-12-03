@@ -24,6 +24,9 @@ describe.each([
   ['/app/visitas', 'Minhas visitas'],
   ['/app/visitas/vis1', 'Registrar visita'],
   ['/app/visitas/vis1/registrar', 'A visita aconteceu?'],
+  ['/app/grupo', 'Visitas do grupo'],
+  ['/app/alimentos', 'Alimentos que cadastrei'],
+  ['/app/alimentos/novo', 'Qual alimento?'],
 ])('axe em %s', (rota, espera) => {
   it('não tem violações', async () => {
     rpc.mockImplementation(async (nome: string) => ({
@@ -31,6 +34,19 @@ describe.each([
     }));
     const { container } = renderRota(rota, { tokenVoluntario: 'tok' });
     await screen.findAllByText(espera);
+    const resultado = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
+    expect(resultado.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
+  });
+});
+
+describe('axe em /app/grupo como não líder', () => {
+  it('não tem violações', async () => {
+    const a = areaJson();
+    rpc.mockImplementation(async (nome: string) => ({
+      data: nome === 'voluntario_area' ? { ...a, grupos: [{ id: 'g1', nome: 'Grupo Norte', liderId: 'v2', voluntarioIds: ['v1', 'v2'] }] } : { podeControlarAlimentos: true, meusAlimentos: [] }, error: null,
+    }));
+    const { container } = renderRota('/app/grupo', { tokenVoluntario: 'tok' });
+    await screen.findAllByText('Quem está no grupo');
     const resultado = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
     expect(resultado.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
   });

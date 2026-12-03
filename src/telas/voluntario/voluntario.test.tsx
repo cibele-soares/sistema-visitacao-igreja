@@ -236,3 +236,109 @@ describe('Visita registrada', () => {
     expect(await screen.findByRole('link', { name: 'Ver minhas visitas' })).toHaveAttribute('href', '/app/visitas?mostrar=nao-feitas');
   });
 });
+
+const comPresentes = (presentes: string[]) => {
+  const a = areaJson();
+  return { ...a, visitas: a.visitas.map((v, i) => (i === 0 ? { ...v, presentes } : v)) };
+};
+const outroLider = () => ({ ...areaJson(), grupos: [{ id: 'g1', nome: 'Grupo Norte', liderId: 'v2', voluntarioIds: ['v1', 'v2'] }] });
+
+describe('Meu grupo', () => {
+  it('mostra o grupo, o líder e Ligar só para os colegas', async () => {
+    abrir('/app/grupo');
+    expect(await screen.findByRole('heading', { name: 'Grupo Norte' })).toBeInTheDocument();
+    expect(screen.getByText('Líder: Ana Lima')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ligar para Bruno Reis' })).toHaveAttribute('href', 'tel:+5511999990002');
+    expect(screen.queryByRole('link', { name: 'Ligar para Ana Lima' })).not.toBeInTheDocument();
+  });
+  it('quem não é líder não vê Visitas do grupo', async () => {
+    responder(outroLider());
+    abrir('/app/grupo');
+    await screen.findByRole('heading', { name: 'Grupo Norte' });
+    expect(screen.queryByRole('heading', { name: 'Visitas do grupo' })).not.toBeInTheDocument();
+  });
+  it('o líder vê as visitas feitas, de hoje e sem dia, e não as não feitas', async () => {
+    abrir('/app/grupo');
+    await screen.findByRole('heading', { name: 'Visitas do grupo' });
+    expect(screen.getAllByRole('group', { name: /Quem foi na visita a/ })).toHaveLength(3);
+    expect(screen.getByRole('group', { name: 'Quem foi na visita a Seu José?' })).toBeInTheDocument();
+    expect(screen.getByText('Sem dia marcado')).toBeInTheDocument();
+  });
+  it('líder marca a presença de um colega e chama a RPC', async () => {
+    responder(areaJson(), async () => ({ data: comPresentes(['v1', 'v2']), error: null }));
+    abrir('/app/grupo');
+    const [visita] = await screen.findAllByRole('group', { name: 'Quem foi na visita a Dona Maria?' });
+    const bruno = within(visita).getByLabelText('Bruno Reis');
+    expect(bruno).not.toBeChecked();
+    await userEvent.click(bruno);
+    await waitFor(() => expect(bruno).toBeChecked());
+    expect(chamadas('voluntario_alternar_presenca')[0][1]).toMatchObject({ p_visita_id: 'vis1', p_voluntario_id: 'v2' });
+  });
+  it('enquanto salva a caixa fica desabilitada; erro mostra a frase e desfaz', async () => {
+    let falhar!: (r: { data: unknown; error: unknown }) => void;
+    responder(areaJson(), () => new Promise((resolve) => { falhar = resolve; }));
+    abrir('/app/grupo');
+    const [visita] = await screen.findAllByRole('group', { name: 'Quem foi na visita a Dona Maria?' });
+    const bruno = within(visita).getByLabelText('Bruno Reis');
+    await userEvent.click(bruno);
+    expect(bruno).toBeDisabled();
+    falhar({ data: null, error: { message: 'falha' } });
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível salvar a presença. Tente de novo.');
+    expect(bruno).toBeEnabled();
+    expect(bruno).not.toBeChecked();
+  });
+  it('presente que não é colega do grupo é ignorado', async () => {
+    responder(comPresentes(['v1', 'v9']));
+    abrir('/app/grupo');
+    const [visita] = await screen.findAllByRole('group', { name: 'Quem foi na visita a Dona Maria?' });
+    expect(within(visita).getAllByRole('checkbox')).toHaveLength(2);
+  });
+});
+
+describe('Alimentos', () => {
+  it('quem controla alimentos vê a lista Alimentos que cadastrei', async () => {
+    responder();
+    rpc.mockImplementation(async (nome: string) => ({
+      data: nome === 'voluntario_area' ? areaJson() : { podeControlarAlimentos: true, meusAlimentos: [{ id: 'a1', nome: 'Arroz', quantidade: 40, unidade: 'kg', casaOracao: 'Vale Verde', dataEntrada: '2026-11-01' }] },
+      error: null,
+    }));
+    abrir('/app/alimentos');
+    expect(await screen.findByRole('heading', { name: 'Alimentos que cadastrei' })).toBeInTheDocument();
+    expect(screen.getByText('40 kg · Vale Verde')).toBeInTheDocument();
+  });
+  it('sem permissão de alimentos, /app/alimentos vai para /app', async () => {
+    const a = areaJson();
+    responder({ ...a, voluntario: { ...a.voluntario, podeControlarAlimentos: false } });
+    abrir('/app/alimentos');
+    expect(await screen.findByRole('heading', { name: 'Olá, Ana' })).toBeInTheDocument();
+  });
+  it('salvar chama voluntario_criar_alimento e mostra Alimento salvo', async () => {
+    responder(areaJson(), async () => ({ data: { podeControlarAlimentos: true, meusAlimentos: [] }, error: null }));
+    abrir('/app/alimentos/novo');
+    await userEvent.click(await screen.findByRole('button', { name: /Feijão/ }));
+    await continuar();
+    await userEvent.click(within(screen.getByRole('main')).getByRole('button', { name: 'Mais' }));
+    await continuar();
+    await userEvent.click(screen.getByRole('button', { name: /^kg/ }));
+    await continuar();
+    await userEvent.click(screen.getByRole('button', { name: /Vale Verde/ }));
+    await continuar();
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alimento' }));
+    expect(await screen.findByRole('heading', { name: 'Alimento salvo' })).toBeInTheDocument();
+    expect(chamadas('voluntario_criar_alimento')[0][1]).toMatchObject({ p_nome: 'Feijão', p_quantidade: 2, p_unidade: 'kg', p_casa_oracao: 'Vale Verde' });
+  });
+  it('erro ao salvar mostra o alerta e deixa tentar de novo', async () => {
+    responder(areaJson(), async () => ({ data: null, error: { message: 'falha' } }));
+    abrir('/app/alimentos/novo');
+    await userEvent.click(await screen.findByRole('button', { name: /Arroz/ }));
+    await continuar();
+    await continuar();
+    await userEvent.click(screen.getByRole('button', { name: /^kg/ }));
+    await continuar();
+    await userEvent.click(screen.getByRole('button', { name: /Vale Verde/ }));
+    await continuar();
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar alimento' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível salvar.');
+    expect(screen.getByRole('button', { name: 'Salvar alimento' })).toBeEnabled();
+  });
+});

@@ -2,7 +2,6 @@ import { lazy, Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "@/components/AppLayout";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
-import { Pagina } from "@/componentes/Pagina";
 import { AreaVoluntarioProvider } from "@/dados/voluntario/AreaVoluntario";
 import { Entrar } from "@/telas/app/Entrar";
 import { RequerPapel } from "@/telas/app/Guardas";
@@ -16,9 +15,12 @@ import { QueroSerVoluntario } from "@/telas/publico/QueroSerVoluntario";
 import { Landing } from "@/telas/site/Landing";
 import { LayoutSite } from "@/telas/site/LayoutSite";
 import { Privacidade, Termos } from "@/telas/site/Legal";
+import { Alimentos } from "@/telas/voluntario/Alimentos";
 import { DetalheVisita } from "@/telas/voluntario/DetalheVisita";
 import { InicioVoluntario } from "@/telas/voluntario/InicioVoluntario";
+import { MeuGrupo } from "@/telas/voluntario/MeuGrupo";
 import { MinhasVisitas } from "@/telas/voluntario/MinhasVisitas";
+import { NovoAlimento } from "@/telas/voluntario/NovoAlimento";
 import { RegistrarVisita, VisitaRegistrada } from "@/telas/voluntario/RegistrarVisita";
 
 const AdminLoginPage = lazy(() => import("./pages/AdminLoginPage"));
@@ -37,12 +39,6 @@ const MeuPerfilPage = lazy(() => import("./pages/MeuPerfilPage"));
 function LoadingPage() {
   return <div className="min-h-screen grid place-items-center"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>;
 }
-
-// Provisório: as Tarefas 4 e 5 trocam estas páginas pelas telas de verdade.
-function EmBreve({ titulo }: { titulo: string }) {
-  return <Pagina titulo={titulo}><p className="text-corpo">Em breve.</p></Pagina>;
-}
-
 
 function AdminPage({ children }: { children: React.ReactNode }) {
   return <ProtectedRoute><AppLayout>{children}</AppLayout></ProtectedRoute>;
@@ -73,10 +69,10 @@ export function Rotas() {
           <Route path="visitas/:id" element={<DetalheVisita />} />
           <Route path="visitas/:id/registrar" element={<RegistrarVisita />} />
           <Route path="visitas/:id/registrada" element={<VisitaRegistrada />} />
-          <Route path="grupo" element={<EmBreve titulo="Grupo" />} />
+          <Route path="grupo" element={<MeuGrupo />} />
           <Route element={<RequerPapel papeis={["alimentos"]} />}>
-            <Route path="alimentos" element={<EmBreve titulo="Alimentos" />} />
-            <Route path="alimentos/novo" element={<EmBreve titulo="Novo alimento" />} />
+            <Route path="alimentos" element={<Alimentos />} />
+            <Route path="alimentos/novo" element={<NovoAlimento />} />
           </Route>
           <Route path="perfil" element={<PerfilVoluntario />} />
         </Route>
