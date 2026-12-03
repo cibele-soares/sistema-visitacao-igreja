@@ -42,7 +42,7 @@ export function DetalheVisita() {
   return (
     <Pagina titulo={`Visita a ${pessoa.nome}`} voltarPara="/app/visitas">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-corpo text-secundario">{visita.data ? `${formatarDataLonga(visita.data)} às ${visita.hora}` : 'Sem dia marcado'}</p>
+        <p className="text-corpo text-secundario">{visita.data ? `${formatarDataLonga(visita.data)}${visita.hora ? ` às ${visita.hora}` : ''}` : 'Sem dia marcado'}</p>
         <EtiquetaStatus status={visita.status} />
       </div>
 

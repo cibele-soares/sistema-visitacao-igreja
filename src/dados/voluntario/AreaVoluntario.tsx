@@ -6,7 +6,7 @@ import { Esqueleto } from "@/componentes/Esqueleto";
 import type { Alimento, Pessoa, Visita } from "@/dados/tipos";
 import { hojeISO } from "@/util/datas";
 import { converterArea, type AreaVoluntario } from "./converter";
-import { lerTokenVoluntario, limparSessaoVoluntario } from "./sessao";
+import { lerTokenVoluntario, limparSessaoVoluntario, sessaoVoluntarioExpirou } from "./sessao";
 
 export interface AcoesVoluntario {
   registrarVisita(visitaId: string, r: { cestaEntregue: boolean; relato: string; pedidoOracao: string }): Promise<void>;
@@ -36,7 +36,7 @@ export function converterAlimentos(json: unknown): Alimento[] {
 
 export function AreaVoluntarioProvider({ children }: { children: ReactNode }) {
   // O token é lido uma vez: a sessão só some por ação nossa (que navega embora).
-  const [token] = useState(lerTokenVoluntario);
+  const [{ token, venceu }] = useState(() => { const venceu = sessaoVoluntarioExpirou(); return { token: lerTokenVoluntario(), venceu }; });
   const navigate = useNavigate();
   const [area, setArea] = useState<AreaVoluntario | null>(null);
   const [meusAlimentos, setMeusAlimentos] = useState<Alimento[]>([]);
@@ -70,7 +70,7 @@ export function AreaVoluntarioProvider({ children }: { children: ReactNode }) {
         setArea(converterArea(a));
         setMeusAlimentos(converterAlimentos(info));
       })
-      .catch((e: Error) => vivo && setFalha(e.message));
+      .catch(() => vivo && setFalha("Não foi possível carregar suas visitas. Confira a internet e tente de novo."));
     return () => { vivo = false; };
   }, [token, chamar]);
 
@@ -97,7 +97,7 @@ export function AreaVoluntarioProvider({ children }: { children: ReactNode }) {
     };
   }, [chamar]);
 
-  if (!token) return <Navigate to="/entrar" replace />;
+  if (!token) return <Navigate to="/entrar" replace state={venceu ? { aviso: "Sua sessão terminou. Digite o código de novo." } : undefined} />;
   if (falha) {
     return (
       <div className="flex flex-col items-start gap-3 p-4">

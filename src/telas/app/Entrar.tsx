@@ -62,7 +62,7 @@ export function Entrar() {
             <span role="alert" className="font-bold">{erro}</span>
           </Aviso>
         )}
-        <BotaoPrincipal type="submit" disabled={enviando}>{enviando ? 'Entrando...' : 'Entrar'}</BotaoPrincipal>
+        <BotaoPrincipal type="submit" disabled={enviando} aria-busy={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</BotaoPrincipal>
       </form>
       <BotaoPrincipal para="/admin/login" variante="secundario">Sou responsável</BotaoPrincipal>
     </Pagina>

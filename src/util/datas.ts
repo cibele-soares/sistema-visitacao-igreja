@@ -34,5 +34,5 @@ export function formatarDataNumerica(iso: string): string {
 
 // Visitas sem dia marcado (data vazia) não têm data para formatar.
 export function quandoVisita(data: string, hora: string): string {
-  return data ? `${formatarDataCurta(data)} às ${hora}` : 'Sem dia marcado';
+  return data ? `${formatarDataCurta(data)}${hora ? ` às ${hora}` : ''}` : 'Sem dia marcado';
 }

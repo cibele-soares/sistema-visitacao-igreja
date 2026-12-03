@@ -11,7 +11,7 @@ export function areaJson(parcial: Record<string, unknown> = {}) {
   return {
     voluntario: {
       id: "v1", nome: "Ana Lima", telefone: "11999990001", disponibilidade: "Sábados", ehLider: true,
-      casaOracao: "Casa Norte", codigo: "ANA123", podeControlarAlimentos: true,
+      casaOracao: "Casa Norte", podeControlarAlimentos: true,
     },
     grupos: [{ id: "g1", nome: "Grupo Norte", liderId: "v1", voluntarioIds: ["v1", "v2"] }],
     voluntarios: [

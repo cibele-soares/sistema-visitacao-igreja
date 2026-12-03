@@ -8,7 +8,6 @@ export function PerfilVoluntario() {
     ['Nome', voluntario.nome],
     ['Telefone', voluntario.telefone],
     ['Casa de oração', voluntario.casaOracao],
-    ['Código de entrada', voluntario.codigo],
   ];
   return (
     <Pagina titulo="Meu perfil">

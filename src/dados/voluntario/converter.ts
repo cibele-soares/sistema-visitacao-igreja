@@ -1,6 +1,6 @@
 import type { Grupo, Pessoa, Visita } from "@/dados/tipos";
 
-export interface VoluntarioDaArea { id: string; nome: string; telefone: string; casaOracao: string; codigo: string; controlaAlimentos: boolean }
+export interface VoluntarioDaArea { id: string; nome: string; telefone: string; casaOracao: string; controlaAlimentos: boolean }
 export interface Colega { id: string; nome: string; telefone: string }
 export interface AreaVoluntario {
   voluntario: VoluntarioDaArea;
@@ -20,7 +20,7 @@ export function converterArea(json: unknown): AreaVoluntario {
   return {
     voluntario: {
       id: v.id, nome: v.nome, telefone: v.telefone ?? "", casaOracao: v.casaOracao ?? "",
-      codigo: v.codigo ?? "", controlaAlimentos: !!v.podeControlarAlimentos,
+      controlaAlimentos: !!v.podeControlarAlimentos,
     },
     grupos: j.grupos.map((g: any) => ({ id: g.id, nome: g.nome, liderId: g.liderId, voluntarioIds: g.voluntarioIds ?? [] })),
     colegas: j.voluntarios.map((c: any) => ({ id: c.id, nome: c.nome, telefone: c.telefone ?? "" })),

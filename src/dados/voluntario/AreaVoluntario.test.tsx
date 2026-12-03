@@ -73,6 +73,26 @@ describe("AreaVoluntarioProvider", () => {
     });
   });
 
+  it("sem token nunca logado vai para /entrar sem aviso", () => {
+    montar();
+    expect(screen.getByText("entrar:")).toBeInTheDocument();
+  });
+
+  it("token já vencido no aparelho vai para /entrar com aviso", () => {
+    salvarSessaoVoluntario("tok", new Date(Date.now() - 1000).toISOString());
+    montar();
+    expect(screen.getByText("entrar: Sua sessão terminou. Digite o código de novo.")).toBeInTheDocument();
+  });
+
+  it("falha ao carregar mostra frase fixa, não o erro cru", async () => {
+    logar();
+    responder(() => ({ data: null, error: { message: "boom interno" } }));
+    montar();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar suas visitas. Confira a internet e tente de novo.");
+    expect(screen.queryByText(/boom interno/)).toBeNull();
+    expect(screen.getByRole("link", { name: "Entrar de novo" })).toBeInTheDocument();
+  });
+
   it("sessão expirada leva a /entrar com aviso", async () => {
     logar();
     responder((n) => (n === "voluntario_finalizar_visita" ? { data: null, error: { message: "Sessão inválida ou expirada" } } : undefined));

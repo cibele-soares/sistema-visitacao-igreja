@@ -36,7 +36,7 @@ begin
       select jsonb_build_object(
         'id', v.id, 'nome', v.nome, 'telefone', v.telefone,
         'disponibilidade', v.disponibilidade, 'ehLider', v.eh_lider,
-        'casaOracao', v.casa_oracao, 'codigo', v.codigo,
+        'casaOracao', v.casa_oracao,
         'podeControlarAlimentos', v.pode_controlar_alimentos
       ) from public.voluntarios v where v.id = v_voluntario_id
     ),

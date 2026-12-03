@@ -1,4 +1,4 @@
-import { dataRelativaISO, formatarDataCurta, formatarDataLonga, hojeISO } from './datas';
+import { dataRelativaISO, formatarDataCurta, formatarDataLonga, hojeISO, quandoVisita } from './datas';
 
 describe('datas', () => {
   beforeEach(() => {
@@ -17,6 +17,11 @@ describe('datas', () => {
   });
   it('formatarDataCurta mostra dia da semana, dia e mês', () => {
     expect(formatarDataCurta('2026-10-10')).toMatch(/sáb\.?,? 10 de out\.?/i);
+  });
+  it('quandoVisita não deixa "às" solto sem hora', () => {
+    expect(quandoVisita('2026-10-10', '')).toMatch(/^sáb\.?,? 10 de out\.?$/i);
+    expect(quandoVisita('2026-10-10', '14:00')).toMatch(/ às 14:00$/);
+    expect(quandoVisita('', '')).toBe('Sem dia marcado');
   });
   it('formatarDataLonga mostra por extenso', () => {
     expect(formatarDataLonga('2026-10-10')).toMatch(/sábado, 10 de outubro/i);

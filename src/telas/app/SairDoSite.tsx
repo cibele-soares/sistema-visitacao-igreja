@@ -19,7 +19,7 @@ export function SairDoSite() {
           texto: 'Para entrar de novo, digite o seu código.',
           rotuloAcao: 'Sair do site',
           icone: SignOut,
-          aoConfirmar: () => { void sair().then(() => navigate('/entrar', { replace: true })); },
+          aoConfirmar: () => { void sair().finally(() => navigate('/entrar', { replace: true })); },
         })}
       >
         Sair do site

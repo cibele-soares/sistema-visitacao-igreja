@@ -28,7 +28,7 @@ export function MenuApp() {
   const maisAtivo = itens.slice(NO_CELULAR).some((i) => itemAtivo(i, pathname));
 
   const sairDaConta = () => {
-    void sair().then(() => navigate('/entrar', { replace: true }));
+    void sair().finally(() => navigate('/entrar', { replace: true }));
   };
 
   const link = (item: ItemMenu, i: number, naGaveta = false) => {
