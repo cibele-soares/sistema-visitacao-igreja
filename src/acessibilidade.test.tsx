@@ -61,3 +61,15 @@ describe('axe em /app/perfil como responsável', () => {
     expect(resultado.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
   });
 });
+
+describe.each([
+  ['/app', 'Para fazer hoje'],
+  ['/app/pedidos', 'Famílias (1)'],
+])('axe em %s como responsável', (rota, espera) => {
+  it('não tem violações', async () => {
+    const { container } = renderRota(rota, { responsavel: tabelasResponsavel() });
+    await screen.findAllByText(espera);
+    const resultado = await axe.run(container, { rules: { 'color-contrast': { enabled: false } } });
+    expect(resultado.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(' | ')}`)).toEqual([]);
+  });
+});

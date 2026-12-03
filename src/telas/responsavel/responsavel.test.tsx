@@ -100,3 +100,112 @@ describe('Perfil do responsável', () => {
     expect(auth.signOut).toHaveBeenCalled();
   });
 });
+
+describe('Painel do responsável', () => {
+  const comUmPedido = () => {
+    const t = tabelasResponsavel();
+    t.voluntarios_pendentes![0].status = 'recusado';
+    return t;
+  };
+  it('mostra o que fazer hoje e os números', async () => {
+    renderRota('/app', { responsavel: comUmPedido() });
+    expect(await screen.findByRole('link', { name: /1 pedido pendente/ })).toHaveAttribute('href', '/app/pedidos');
+    expect(screen.getByRole('link', { name: /2 visitas esperando registro/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /1 dúvida sem resposta/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '1 itens acabando' })).toBeInTheDocument();
+  });
+  it('a próxima visita sem dia aparece com Sem dia marcado', async () => {
+    renderRota('/app', { responsavel: tabelasResponsavel() });
+    const tabela = await screen.findByRole('table', { name: 'Próximas visitas' });
+    expect(within(tabela).getByText('Sem dia marcado')).toBeInTheDocument();
+    expect(within(tabela).getByText('Seu João')).toBeInTheDocument();
+  });
+  it('salvar o saldo chama a RPC com o valor em número', async () => {
+    rpc.mockResolvedValue({ data: null, error: null });
+    renderRota('/app', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: /Saldo Mercado Pago/ }));
+    const campo = screen.getByLabelText('Saldo Mercado Pago (R$)');
+    await userEvent.clear(campo);
+    await userEvent.type(campo, '300,50');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar saldo' }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith('definir_saldo_mercado_pago', { p_valor: 300.5 }));
+  });
+  it('saldo com falha de rede mantém o valor e mostra o erro', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'Failed to fetch' } });
+    renderRota('/app', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: /Saldo Mercado Pago/ }));
+    const campo = screen.getByLabelText('Saldo Mercado Pago (R$)');
+    await userEvent.clear(campo);
+    await userEvent.type(campo, '300,50');
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar saldo' }));
+    expect(await screen.findByText(ERRO_REDE)).toBeInTheDocument();
+    expect(screen.getByLabelText('Saldo Mercado Pago (R$)')).toHaveValue('300,50');
+  });
+});
+
+describe('Pedidos do responsável', () => {
+  it('aprovar a família chama a RPC e oferece marcar visita', async () => {
+    rpc.mockResolvedValue({ data: { id: 'nova-1' }, error: null });
+    renderRota('/app/pedidos', { responsavel: tabelasResponsavel() });
+    const cartao = await screen.findByRole('article', { name: 'Dona Rosa' });
+    await userEvent.click(within(cartao).getByRole('button', { name: 'Aprovar' }));
+    expect(await screen.findByText('Dona Rosa aprovada.')).toBeInTheDocument();
+    expect(rpc).toHaveBeenCalledWith('aprovar_pessoa_pendente', { p_id: 'pp1' });
+    expect(screen.getByRole('link', { name: /Marcar visita para ela/ })).toHaveAttribute('href', '/app/visitas/nova?familia=nova-1');
+  });
+  it('aprovar o voluntário mostra um código de 10 caracteres', async () => {
+    rpc.mockResolvedValue({ data: null, error: null });
+    renderRota('/app/pedidos', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: /Voluntários \(1\)/ }));
+    await userEvent.click(within(screen.getByRole('article', { name: 'Davi' })).getByRole('button', { name: 'Aprovar' }));
+    expect(await screen.findByRole('heading', { name: 'Código de Davi' })).toBeInTheDocument();
+    expect(screen.getByTestId('codigo-gerado').textContent).toHaveLength(10);
+  });
+  it('pedido de voluntário sem idade mostra Idade não informada', async () => {
+    renderRota('/app/pedidos', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: /Voluntários \(1\)/ }));
+    expect(within(screen.getByRole('article', { name: 'Davi' })).getByText(/Idade não informada/)).toBeInTheDocument();
+  });
+  it('dois cliques rápidos em Aprovar chamam a RPC uma vez', async () => {
+    // A resposta demora: os dois cliques acontecem com o primeiro envio ainda em andamento.
+    rpc.mockImplementation(() => new Promise((ok) => setTimeout(() => ok({ data: { id: 'nova-1' }, error: null }), 80)));
+    renderRota('/app/pedidos', { responsavel: tabelasResponsavel() });
+    const botao = within(await screen.findByRole('article', { name: 'Dona Rosa' })).getByRole('button', { name: 'Aprovar' });
+    await userEvent.dblClick(botao);
+    await screen.findByText('Dona Rosa aprovada.');
+    expect(rpc.mock.calls.filter(([n]) => n === 'aprovar_pessoa_pendente')).toHaveLength(1);
+  });
+  it('Solicitação não encontrada mostra a frase certa e nenhum código', async () => {
+    rpc.mockResolvedValue({ data: null, error: { message: 'Solicitação não encontrada' } });
+    renderRota('/app/pedidos', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: /Voluntários \(1\)/ }));
+    await userEvent.click(within(screen.getByRole('article', { name: 'Davi' })).getByRole('button', { name: 'Aprovar' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Esse pedido já foi resolvido por outra pessoa. A lista foi atualizada.');
+    expect(screen.queryByTestId('codigo-gerado')).not.toBeInTheDocument();
+  });
+  it('Ver depois grava status recusado', async () => {
+    const { banco } = renderRota('/app/pedidos', { responsavel: tabelasResponsavel() });
+    const cartao = await screen.findByRole('article', { name: 'Dona Rosa' });
+    expect(within(cartao).queryByRole('button', { name: 'Excluir de vez' })).not.toBeInTheDocument();
+    await userEvent.click(within(cartao).getByRole('button', { name: 'Ver depois' }));
+    await waitFor(() => expect(banco!.chamadas.some((c) => c.tabela === 'pessoas_pendentes' && c.acao === 'update' && (c.valores as { status: string }).status === 'recusado')).toBe(true));
+    expect(await screen.findByText('Pedido de Dona Rosa foi para Ver depois.')).toBeInTheDocument();
+  });
+  it('a aba Ver depois junta famílias e voluntários com a etiqueta do tipo', async () => {
+    renderRota('/app/pedidos', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: /Ver depois \(2\)/ }));
+    expect(within(screen.getByRole('article', { name: 'Seu Paulo' })).getByText('Família')).toBeInTheDocument();
+    expect(within(screen.getByRole('article', { name: 'Eva' })).getByText('Voluntário')).toBeInTheDocument();
+  });
+  it('Excluir de vez só apaga depois da confirmação', async () => {
+    const { banco } = renderRota('/app/pedidos', { responsavel: tabelasResponsavel() });
+    await userEvent.click(await screen.findByRole('button', { name: /Ver depois \(2\)/ }));
+    await userEvent.click(within(screen.getByRole('article', { name: 'Seu Paulo' })).getByRole('button', { name: 'Excluir de vez' }));
+    const gaveta = await screen.findByRole('dialog');
+    expect(gaveta).toHaveTextContent('Excluir o pedido de Seu Paulo de vez?');
+    expect(gaveta).toHaveTextContent('Os dados do pedido são apagados e não tem como desfazer.');
+    expect(banco!.chamadas.some((c) => c.acao === 'delete')).toBe(false);
+    await userEvent.click(within(gaveta).getByRole('button', { name: 'Excluir de vez' }));
+    await waitFor(() => expect(banco!.tabelas.pessoas_pendentes!.some((p) => p.id === 'pp2')).toBe(false));
+  });
+});

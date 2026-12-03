@@ -9,7 +9,9 @@ import { RequerPapel } from "@/telas/app/Guardas";
 import { LayoutApp } from "@/telas/app/LayoutApp";
 import { PerfilVoluntario } from "@/telas/app/PerfilVoluntario";
 import { PorPapel } from "@/telas/app/PorPapel";
+import { Hoje } from "@/telas/responsavel/Hoje";
 import { MaisPerfil } from "@/telas/responsavel/MaisPerfil";
+import { Pedidos } from "@/telas/responsavel/Pedidos";
 import { NaoEncontrada } from "@/telas/NaoEncontrada";
 import { Doar } from "@/telas/publico/Doar";
 import { Duvidas } from "@/telas/publico/Duvidas";
@@ -69,7 +71,7 @@ export function Rotas() {
         <Route path="/acesso" element={<Navigate to="/entrar" replace />} />
         <Route path="/minha-area" element={<Navigate to="/app" replace />} />
         <Route path="/app" element={<AreaDaSessao><LayoutApp /></AreaDaSessao>}>
-          <Route index element={<PorPapel voluntario={<InicioVoluntario />} responsavel={<Titulo t="Painel" />} />} />
+          <Route index element={<PorPapel voluntario={<InicioVoluntario />} responsavel={<Hoje />} />} />
           <Route path="visitas" element={<PorPapel voluntario={<MinhasVisitas />} responsavel={<Titulo t="Visitas" />} />} />
           <Route path="visitas/:id" element={<DetalheVisita />} />
           <Route path="perfil" element={<PorPapel voluntario={<PerfilVoluntario />} responsavel={<MaisPerfil />} />} />
@@ -85,7 +87,7 @@ export function Rotas() {
             <Route path="alimentos/novo" element={<NovoAlimento />} />
           </Route>
           <Route element={<RequerPapel papeis={["responsavel"]} />}>
-            <Route path="pedidos" element={<Titulo t="Pedidos" />} />
+            <Route path="pedidos" element={<Pedidos />} />
             <Route path="visitas/nova" element={<Titulo t="Marcar visita" />} />
             <Route path="familias" element={<Titulo t="Famílias" />} />
             <Route path="voluntarios" element={<Titulo t="Voluntários" />} />
