@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { supabase } from '@/integrations/supabase/client';
+import { tabelasResponsavel } from '@/test/area-responsavel';
 import { areaJson } from '@/test/area-voluntario';
 import { renderRota } from '@/test/render';
 
@@ -50,5 +51,35 @@ describe('Perfil', () => {
     expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
     expect(rpc).toHaveBeenCalledWith('voluntario_logout', { p_token: 'tok' });
     expect(sessionStorage.length).toBe(0);
+  });
+});
+
+describe.each([
+  ['/dashboard', 'Para fazer hoje'],
+  ['/pessoas', 'Famílias cadastradas'],
+  ['/voluntarios', 'Lista geral'],
+  ['/grupos', 'Montagem dos grupos'],
+  ['/lideres', 'Montagem dos grupos'],
+  ['/alimentos', 'Alimentos e estoque'],
+  ['/cestas', 'Cesta de Dona Maria'],
+  ['/visitas', 'Marcadas'],
+  ['/registros', 'Visitas registradas'],
+  ['/perfil', 'E-mail: cibele@igreja.org'],
+  ['/admin/duvidas', 'Dúvidas recebidas'],
+])('endereço antigo %s', (antigo, espera) => {
+  it('abre a tela nova como responsável', async () => {
+    renderRota(antigo, { responsavel: tabelasResponsavel() });
+    expect((await screen.findAllByText(espera)).length).toBeGreaterThan(0);
+  });
+});
+
+describe('endereços que continuam', () => {
+  it('/duvidas segue público, com o formulário', async () => {
+    renderRota('/duvidas');
+    expect(await screen.findByRole('button', { name: /enviar/i })).toBeInTheDocument();
+  });
+  it('/admin/login leva para Entrar como responsável', async () => {
+    renderRota('/admin/login');
+    expect(await screen.findByRole('heading', { name: 'Entrar' })).toBeInTheDocument();
   });
 });

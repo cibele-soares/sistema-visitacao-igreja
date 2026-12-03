@@ -50,3 +50,6 @@ window.getComputedStyle = (el, pseudo) => {
 };
 Element.prototype.setPointerCapture ??= () => {};
 Element.prototype.releasePointerCapture ??= () => {};
+
+// O axe confere o rótulo dos botões num canvas, que o jsdom não tem (e escreve erro no console). A regra de contraste está desligada nos testes.
+HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext'];

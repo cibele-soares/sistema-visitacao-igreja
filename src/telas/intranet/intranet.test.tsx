@@ -123,7 +123,7 @@ describe('Registro pela intranet', () => {
     fireEvent.click(botao);
     expect(await screen.findByRole('button', { name: /Salvando/ })).toBeDisabled();
     expect(chamadasDe('finalizar_visita')).toHaveLength(1);
-    soltar(ok);
+    await act(async () => { soltar(ok); });
   });
   it('editar a visita feita atualiza visitas sem cesta_entregue e sem RPC', async () => {
     rpc.mockResolvedValue(ok);

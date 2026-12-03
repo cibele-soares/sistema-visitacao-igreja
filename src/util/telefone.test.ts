@@ -33,6 +33,13 @@ describe('telefoneValido', () => {
 });
 
 describe('linkWhatsApp', () => {
+  it('não repete o 55 quando o número já vem com o código do país', () => {
+    expect(linkWhatsApp('+55 19 99999-1234')).toBe('https://wa.me/5519999991234');
+    expect(linkWhatsApp('551933331234')).toBe('https://wa.me/551933331234');
+  });
+  it('DDD 55 com 11 dígitos continua recebendo o 55 do país', () => {
+    expect(linkWhatsApp('(55) 99999-1234')).toBe('https://wa.me/5555999991234');
+  });
   it('usa só os dígitos com o 55 do Brasil', () => {
     expect(linkWhatsApp('(19) 99999-1234')).toBe('https://wa.me/5519999991234');
   });

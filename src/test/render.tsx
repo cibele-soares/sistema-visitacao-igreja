@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import { render } from "@testing-library/react";
+import { act, render } from "@testing-library/react";
 import { MotionConfig } from "motion/react";
 import { MemoryRouter } from "react-router-dom";
 import { Rotas } from "@/Rotas";
@@ -31,3 +31,6 @@ export function renderRota(rota: string, opcoes: { tokenVoluntario?: string; res
     ),
   };
 }
+
+// O AuthProvider lê a sessão ao montar; teste síncrono espera isso terminar para não atualizar estado fora do act().
+export const sessaoPronta = () => act(async () => {});

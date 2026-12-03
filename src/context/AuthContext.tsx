@@ -102,9 +102,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     sessionRequestRef.current += 1;
-    await supabase.auth.signOut();
-    setSession(null);
-    setPerfil(null);
+    try {
+      await supabase.auth.signOut();
+    } finally {
+      setSession(null);
+      setPerfil(null);
+    }
   }, []);
 
   const refreshPerfil = useCallback(async () => {

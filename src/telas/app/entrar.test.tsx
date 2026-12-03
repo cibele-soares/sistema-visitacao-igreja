@@ -5,7 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { salvarSessaoVoluntario } from '@/dados/voluntario/sessao';
 import { instalarBancoFalso, tabelasResponsavel } from '@/test/area-responsavel';
 import { areaJson } from '@/test/area-voluntario';
-import { renderRota } from '@/test/render';
+import { renderRota, sessaoPronta } from '@/test/render';
 
 const rpc = vi.mocked(supabase.rpc) as unknown as ReturnType<typeof vi.fn>;
 const alimentos = { podeControlarAlimentos: true, meusAlimentos: [] };
@@ -84,8 +84,9 @@ describe('Entrar como responsável', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Tenho um código' }));
     expect(screen.getByLabelText('Código de entrada')).toBeInTheDocument();
   });
-  it('/admin/login abre o modo responsável', () => {
+  it('/admin/login abre o modo responsável', async () => {
     renderRota('/admin/login');
+    await sessaoPronta();
     expect(screen.getByLabelText('E-mail')).toBeInTheDocument();
   });
   it('e-mail vazio pede e-mail e senha e não chama o servidor', async () => {

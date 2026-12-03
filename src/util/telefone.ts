@@ -12,5 +12,7 @@ export function telefoneValido(tel: string): boolean {
 }
 
 export function linkWhatsApp(telefone: string): string {
-  return `https://wa.me/55${telefone.replace(/\D/g, '')}`;
+  const nums = telefone.replace(/\D/g, '');
+  const jaTemPais = nums.startsWith('55') && (nums.length === 12 || nums.length === 13);
+  return `https://wa.me/${jaTemPais ? '' : '55'}${nums}`;
 }

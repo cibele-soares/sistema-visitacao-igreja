@@ -101,7 +101,7 @@ export function Grupos() {
             <legend className="mb-2 text-titulo">Voluntários</legend>
             {agruparPor(estado.voluntarios, (v) => (diasDe(v.disponibilidade) ? v.disponibilidade : 'Outros horários')).map(([disp, lista]) => (
               <div key={disp} className="flex flex-col gap-2">
-                <h3 className="text-apoio font-bold text-secundario">{disp}</h3>
+                <h3 className="text-apoio font-semibold text-secundario">{disp}</h3>
                 {lista.map((v) => <CaixaMarcar key={v.id} rotulo={v.nome} marcado={marcados.includes(v.id)} aoMudar={() => alternar(v.id)} />)}
               </div>
             ))}
