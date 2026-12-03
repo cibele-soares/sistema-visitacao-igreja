@@ -10,3 +10,7 @@ export function formatarTelefone(valor: string): string {
 export function telefoneValido(tel: string): boolean {
   return /^\(\d{2}\) \d{4,5}-\d{4}$/.test(tel);
 }
+
+export function linkWhatsApp(telefone: string): string {
+  return `https://wa.me/55${telefone.replace(/\D/g, '')}`;
+}

@@ -1,4 +1,4 @@
-import { formatarTelefone, telefoneValido } from './telefone';
+import { formatarTelefone, linkWhatsApp, telefoneValido } from './telefone';
 
 describe('formatarTelefone', () => {
   it('aplica a máscara de celular com 11 dígitos', () => {
@@ -29,5 +29,11 @@ describe('telefoneValido', () => {
     expect(telefoneValido('(19) 9999')).toBe(false);
     expect(telefoneValido('')).toBe(false);
     expect(telefoneValido('(19) 9999a-1234')).toBe(false);
+  });
+});
+
+describe('linkWhatsApp', () => {
+  it('usa só os dígitos com o 55 do Brasil', () => {
+    expect(linkWhatsApp('(19) 99999-1234')).toBe('https://wa.me/5519999991234');
   });
 });
