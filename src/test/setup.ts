@@ -7,7 +7,7 @@ MotionGlobalConfig.skipAnimations = true;
 
 // Sem VITE_SUPABASE_URL nos testes o client.ts falha na importação.
 vi.mock("@/integrations/supabase/client", () => ({
-  supabase: { from: vi.fn(() => ({ insert: vi.fn().mockResolvedValue({ error: null }) })) },
+  supabase: { rpc: vi.fn(), from: vi.fn(() => ({ insert: vi.fn().mockResolvedValue({ error: null }) })) },
 }));
 
 Object.defineProperty(window, "matchMedia", {

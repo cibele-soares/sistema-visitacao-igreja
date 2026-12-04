@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CheckCircle, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useAppData } from "@/context/AppData";
 import { errorMessage } from "@/lib/error";
@@ -10,7 +10,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export default function VisitasPage() {
-  const { visitas, grupos, pessoas, criarVisita, excluirVisita, finalizarVisita } = useAppData();
+  const { visitas, grupos, pessoas, criarVisita, excluirVisita } = useAppData();
   const [grupoId, setGrupoId] = useState("");
   const [pessoaId, setPessoaId] = useState("");
   const [saving, setSaving] = useState(false);
@@ -40,15 +40,6 @@ export default function VisitasPage() {
       toast.error(errorMessage(error));
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleFinish = async (id: string) => {
-    try {
-    await finalizarVisita(id, new Date().toISOString().slice(0, 10), "", "", false);
-      toast.success("Visita marcada como realizada.");
-    } catch (error) {
-      toast.error(errorMessage(error));
     }
   };
 
@@ -89,7 +80,6 @@ export default function VisitasPage() {
                     </Badge>                
                   </div>
                 <div className="flex gap-2 flex-wrap">
-                  {!visita.realizada && <Button size="sm" onClick={() => void handleFinish(visita.id)}><CheckCircle className="mr-1.5 h-4 w-4" />Concluir</Button>}
                   <Button size="sm" variant="outline" onClick={() => void handleRemove(visita.id)}><Trash2 className="mr-1.5 h-4 w-4" />Remover</Button>
                 </div>
               </CardContent>

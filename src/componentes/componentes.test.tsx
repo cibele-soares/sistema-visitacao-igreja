@@ -20,7 +20,7 @@ import { responderGaveta } from '@/test/utils';
 
 describe('BotaoPrincipal', () => {
   it('vira link quando recebe para', () => {
-    render(<MemoryRouter><BotaoPrincipal para="/x" icone={House}>Ir</BotaoPrincipal></MemoryRouter>);
+    render(<MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}><BotaoPrincipal para="/x" icone={House}>Ir</BotaoPrincipal></MemoryRouter>);
     expect(screen.getByRole('link', { name: 'Ir' })).toHaveAttribute('href', '/x');
   });
   it('é botão type=button por padrão e chama onClick', async () => {
@@ -134,7 +134,7 @@ describe('TelaSucesso', () => {
   it('diz o que acontece agora e oferece o próximo passo', async () => {
     const aoClicar = vi.fn();
     render(
-      <MemoryRouter>
+      <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <TelaSucesso titulo="Pronto" texto="Recebemos." agora="Vamos ligar para (19) 99999-1234." rotuloBotao="Voltar ao início" para="/" segundo={{ rotulo: 'Indicar outra família', aoClicar }} />
       </MemoryRouter>,
     );

@@ -79,10 +79,10 @@ export function CampoSelecao({ id, rotulo, exemplo, erro, className = '', childr
   );
 }
 
-export function CaixaMarcar({ rotulo, marcado, aoMudar }: { rotulo: string; marcado: boolean; aoMudar: () => void }) {
+export function CaixaMarcar({ rotulo, marcado, aoMudar, desabilitado }: { rotulo: string; marcado: boolean; aoMudar: () => void; desabilitado?: boolean }) {
   return (
     <label className="flex min-h-toque cursor-pointer items-center gap-3 rounded-botao border-2 border-borda bg-cartao px-4 text-corpo">
-      <input type="checkbox" checked={marcado} onChange={aoMudar} className="h-6 w-6 shrink-0 accent-primaria" />
+      <input type="checkbox" checked={marcado} onChange={aoMudar} disabled={desabilitado} className="h-6 w-6 shrink-0 accent-primaria" />
       {rotulo}
     </label>
   );

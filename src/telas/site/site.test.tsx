@@ -114,12 +114,6 @@ describe('Demonstração e documentos', () => {
 });
 
 describe('Produção', () => {
-  it('entrar temporário leva às duas entradas atuais', () => {
-    renderRota('/entrar');
-    expect(screen.getByRole('link', { name: 'Sou voluntário' })).toHaveAttribute('href', '/acesso');
-    expect(screen.getByRole('link', { name: 'Sou responsável' })).toHaveAttribute('href', '/admin/login');
-  });
-
   it('menu admin aponta Dúvidas para /admin/duvidas', () => {
     expect(readFileSync('src/components/AppSidebar.tsx', 'utf8')).toContain('url: "/admin/duvidas"');
   });

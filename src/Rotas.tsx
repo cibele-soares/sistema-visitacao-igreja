@@ -1,8 +1,12 @@
 import { lazy, Suspense } from "react";
-import { Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "@/components/AppLayout";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
-import { EntrarTemporario } from "@/telas/EntrarTemporario";
+import { AreaVoluntarioProvider } from "@/dados/voluntario/AreaVoluntario";
+import { Entrar } from "@/telas/app/Entrar";
+import { RequerPapel } from "@/telas/app/Guardas";
+import { LayoutApp } from "@/telas/app/LayoutApp";
+import { PerfilVoluntario } from "@/telas/app/PerfilVoluntario";
 import { NaoEncontrada } from "@/telas/NaoEncontrada";
 import { Doar } from "@/telas/publico/Doar";
 import { Duvidas } from "@/telas/publico/Duvidas";
@@ -11,6 +15,13 @@ import { QueroSerVoluntario } from "@/telas/publico/QueroSerVoluntario";
 import { Landing } from "@/telas/site/Landing";
 import { LayoutSite } from "@/telas/site/LayoutSite";
 import { Privacidade, Termos } from "@/telas/site/Legal";
+import { Alimentos } from "@/telas/voluntario/Alimentos";
+import { DetalheVisita } from "@/telas/voluntario/DetalheVisita";
+import { InicioVoluntario } from "@/telas/voluntario/InicioVoluntario";
+import { MeuGrupo } from "@/telas/voluntario/MeuGrupo";
+import { MinhasVisitas } from "@/telas/voluntario/MinhasVisitas";
+import { NovoAlimento } from "@/telas/voluntario/NovoAlimento";
+import { RegistrarVisita, VisitaRegistrada } from "@/telas/voluntario/RegistrarVisita";
 
 const AdminLoginPage = lazy(() => import("./pages/AdminLoginPage"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -23,8 +34,6 @@ const VisitasPage = lazy(() => import("./pages/VisitasPage"));
 const CestasPage = lazy(() => import("./pages/CestasPage"));
 const RegistrosPage = lazy(() => import("./pages/RegistrosPage"));
 const DuvidasPage = lazy(() => import("./pages/DuvidasPage"));
-const VoluntarioLoginPage = lazy(() => import("./pages/VoluntarioLoginPage"));
-const VoluntarioAreaPage = lazy(() => import("./pages/VoluntarioAreaPage"));
 const MeuPerfilPage = lazy(() => import("./pages/MeuPerfilPage"));
 
 function LoadingPage() {
@@ -51,7 +60,22 @@ export function Rotas() {
           <Route path="/ser-voluntario" element={<QueroSerVoluntario />} />
           <Route path="/duvidas" element={<Duvidas />} />
         </Route>
-        <Route path="/entrar" element={<EntrarTemporario />} />
+        <Route path="/entrar" element={<Entrar />} />
+        <Route path="/acesso" element={<Navigate to="/entrar" replace />} />
+        <Route path="/minha-area" element={<Navigate to="/app" replace />} />
+        <Route path="/app" element={<AreaVoluntarioProvider><LayoutApp /></AreaVoluntarioProvider>}>
+          <Route index element={<InicioVoluntario />} />
+          <Route path="visitas" element={<MinhasVisitas />} />
+          <Route path="visitas/:id" element={<DetalheVisita />} />
+          <Route path="visitas/:id/registrar" element={<RegistrarVisita />} />
+          <Route path="visitas/:id/registrada" element={<VisitaRegistrada />} />
+          <Route path="grupo" element={<MeuGrupo />} />
+          <Route element={<RequerPapel papeis={["alimentos"]} />}>
+            <Route path="alimentos" element={<Alimentos />} />
+            <Route path="alimentos/novo" element={<NovoAlimento />} />
+          </Route>
+          <Route path="perfil" element={<PerfilVoluntario />} />
+        </Route>
 
         <Route path="/admin/login" element={<AdminLoginPage />} />
         <Route path="/dashboard" element={<AdminPage><Dashboard /></AdminPage>} />
@@ -65,8 +89,6 @@ export function Rotas() {
         <Route path="/registros" element={<AdminPage><RegistrosPage /></AdminPage>} />
         <Route path="/admin/duvidas" element={<AdminPage><DuvidasPage /></AdminPage>} />
         <Route path="/perfil" element={<AdminPage><MeuPerfilPage /></AdminPage>} />
-        <Route path="/acesso" element={<VoluntarioLoginPage />} />
-        <Route path="/minha-area" element={<VoluntarioAreaPage />} />
         <Route path="*" element={<NaoEncontrada />} />
       </Routes>
     </Suspense>
