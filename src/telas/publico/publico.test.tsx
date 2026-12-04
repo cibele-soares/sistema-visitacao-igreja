@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { enviarDuvida, indicarFamilia, solicitarVoluntariado } from '@/lib/pedidos-publicos';
-import { renderRota } from '@/test/render';
+import { renderRota, sessaoPronta } from '@/test/render';
 
 vi.mock('@/lib/pedidos-publicos', () => ({
   indicarFamilia: vi.fn().mockResolvedValue(undefined),
@@ -385,8 +385,9 @@ describe('Gravação no Supabase', () => {
     expect(screen.getByRole('progressbar', { name: 'Passo 3 de 5' })).toBeInTheDocument();
   });
 
-  it('/duvidas é a página pública', () => {
+  it('/duvidas é a página pública', async () => {
     renderRota('/duvidas');
+    await sessaoPronta();
     expect(screen.getByRole('heading', { level: 1, name: 'Dúvidas' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Enviar pergunta' })).toBeInTheDocument();
   });

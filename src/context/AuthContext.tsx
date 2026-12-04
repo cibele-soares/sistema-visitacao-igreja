@@ -23,6 +23,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [loading, setLoading] = useState(true);
   const sessionRequestRef = useRef(0);
+  // Id do perfil já carregado: renovar o token do mesmo usuário não pode desmontar a tela.
+  const perfilIdRef = useRef<string | null>(null);
 
   const fetchPerfil = useCallback(async (uid: string): Promise<Perfil | null> => {
     const { data, error } = await supabase
@@ -43,14 +45,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const requestId = ++sessionRequestRef.current;
       setSession(nextSession);
       if (!nextSession?.user) {
+        perfilIdRef.current = null;
         setPerfil(null);
         setLoading(false);
         return;
       }
 
-      setLoading(true);
+      const mesmoUsuario = perfilIdRef.current === nextSession.user.id;
+      if (!mesmoUsuario) setLoading(true);
       const nextPerfil = await fetchPerfil(nextSession.user.id);
       if (requestId !== sessionRequestRef.current) return;
+      // Falha ao reler o perfil do mesmo usuário não derruba quem já está dentro.
+      if (mesmoUsuario && !nextPerfil) return;
+      perfilIdRef.current = nextPerfil?.id ?? null;
       setPerfil(nextPerfil);
       setLoading(false);
     },
@@ -89,12 +96,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await supabase.auth.signOut();
         setSession(null);
         setPerfil(null);
+        perfilIdRef.current = null;
+        setLoading(false);
         return { error: "Este usuário não possui acesso administrativo ativo." };
       }
 
       sessionRequestRef.current += 1;
       setSession(data.session);
+      perfilIdRef.current = nextPerfil.id;
       setPerfil(nextPerfil);
+      // O SIGNED_IN emitido durante o login pode ter ligado o loading; esta chamada o invalida, então encerra aqui.
+      setLoading(false);
       return { error: null };
     },
     [fetchPerfil],
@@ -102,9 +114,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     sessionRequestRef.current += 1;
-    await supabase.auth.signOut();
-    setSession(null);
-    setPerfil(null);
+    try {
+      await supabase.auth.signOut();
+    } finally {
+      perfilIdRef.current = null;
+      setSession(null);
+      setPerfil(null);
+    }
   }, []);
 
   const refreshPerfil = useCallback(async () => {

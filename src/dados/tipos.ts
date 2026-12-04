@@ -14,7 +14,7 @@ export interface Voluntario {
   id: string;
   nome: string;
   telefone: string;
-  idade: number;
+  idade: number | null;
   casaOracao: string;
   disponibilidade: string;
   possuiCarro: boolean;
@@ -62,7 +62,7 @@ export interface Alimento {
   quantidade: number;
   unidade: string;
   casaOracao: string;
-  cadastradoPor?: string;
+  cadastradoPor?: string; // nome de quem cadastrou
   entrada?: string;
 }
 
@@ -79,7 +79,7 @@ export interface VoluntarioPendente {
   id: string;
   nome: string;
   telefone: string;
-  idade: number;
+  idade: number | null;
   casaOracao: string;
   disponibilidade: string;
   possuiCarro: boolean;
@@ -105,7 +105,7 @@ export interface Estado {
   duvidas: Duvida[];
   saldo: number;
   saldoAtualizadoEm: string;
-  responsavel: { nome: string; telefone: string };
+  responsavel: { nome: string; telefone: string; email: string };
 }
 
 export type Sessao =

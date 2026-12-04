@@ -1,16 +1,14 @@
-import { Check, MapPin, Phone, Warning, XCircle } from '@/componentes/icones';
+import { Check, MapPin, Package, Phone, Warning, XCircle } from '@/componentes/icones';
 import { useParams } from 'react-router-dom';
 import { Aviso } from '@/componentes/Aviso';
 import { BotaoPrincipal } from '@/componentes/BotaoPrincipal';
 import { EtiquetaStatus } from '@/componentes/Etiqueta';
 import { Pagina } from '@/componentes/Pagina';
+import { useAreaResponsavelSeHouver } from '@/dados/responsavel/AreaResponsavel';
 import type { Visita } from '@/dados/tipos';
-import { pessoaDaVisita, useAreaVoluntario } from '@/dados/voluntario/AreaVoluntario';
-import { formatarDataLonga } from '@/util/datas';
-
-export function linkTelefone(telefone: string): string {
-  return `tel:+55${telefone.replace(/\D/g, '')}`;
-}
+import { pessoaDaVisita, useAreaVoluntarioSeHouver } from '@/dados/voluntario/AreaVoluntario';
+import { formatarDataLonga, hojeISO } from '@/util/datas';
+import { linkTelefone } from '@/util/telefone';
 
 // O bairro vem vazio da produção: o mapa usa só o endereço.
 export function linkMapa(endereco: string): string {
@@ -25,7 +23,10 @@ const rotuloSecao = 'text-apoio font-bold uppercase tracking-wider text-secundar
 
 export function DetalheVisita() {
   const { id } = useParams();
-  const { area } = useAreaVoluntario();
+  const responsavel = useAreaResponsavelSeHouver();
+  const voluntario = useAreaVoluntarioSeHouver();
+  // Os dois têm visitas, pessoas e grupos.
+  const area = responsavel?.estado ?? voluntario!.area;
   const visita = area.visitas.find((v) => v.id === id);
 
   if (!visita) {
@@ -88,10 +89,16 @@ export function DetalheVisita() {
         </section>
       )}
 
-      {visita.status === 'falta' && (
+      {visita.status === 'falta' && !responsavel && (
         <div className="flex flex-col gap-3">
           <BotaoPrincipal variante="destaque" icone={Check} para={`/app/visitas/${visita.id}/registrar`}>Registrar visita</BotaoPrincipal>
           <BotaoPrincipal variante="secundario" icone={XCircle} para={`/app/visitas/${visita.id}/registrar?nao=1`}>Não consegui visitar</BotaoPrincipal>
+        </div>
+      )}
+      {visita.status === 'falta' && responsavel && (
+        <div className="flex flex-col gap-3 sm:flex-row">
+          {(visita.data === '' || visita.data <= hojeISO()) && <BotaoPrincipal variante="destaque" icone={Check} para={`/app/registros/${visita.id}`}>Registrar visita</BotaoPrincipal>}
+          <BotaoPrincipal variante="secundario" icone={Package} para={`/app/cestas?visita=${visita.id}`}>Mudar a cesta</BotaoPrincipal>
         </div>
       )}
     </Pagina>

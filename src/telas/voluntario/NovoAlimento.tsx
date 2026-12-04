@@ -11,7 +11,7 @@ import { useFluxoPassos } from '@/fluxos/useFluxoPassos';
 import { CASAS_ORACAO } from '@/lib/casas-oracao';
 
 const ATALHOS = ['Arroz', 'Feijão', 'Óleo', 'Açúcar', 'Leite', 'Macarrão', 'Outro'];
-const UNIDADES = ['kg', 'pacote', 'unidade', 'litro'];
+export const UNIDADES = ['kg', 'pacote', 'unidade', 'litro'];
 
 const BASE = '/app/alimentos';
 

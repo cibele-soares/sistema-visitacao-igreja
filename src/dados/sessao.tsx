@@ -1,5 +1,10 @@
-import { useAreaVoluntario } from '@/dados/voluntario/AreaVoluntario';
+import { useRef, type ReactNode } from 'react';
+import { Navigate } from 'react-router-dom';
+import { Esqueleto } from '@/componentes/Esqueleto';
+import { useAuth } from '@/context/AuthContext';
 import type { Papeis } from '@/dados/papeis';
+import { AreaResponsavelProvider, useAreaResponsavelSeHouver } from '@/dados/responsavel/AreaResponsavel';
+import { AreaVoluntarioProvider, useAreaVoluntarioSeHouver } from '@/dados/voluntario/AreaVoluntario';
 
 export interface Sessao {
   perfil: 'voluntario' | 'responsavel' | null;
@@ -8,10 +13,34 @@ export interface Sessao {
   sair: () => Promise<void>;
 }
 
-// PR 2: só o voluntário. O PR 3 acrescenta o responsável neste mesmo hook.
-// Só vale dentro do AreaVoluntarioProvider (que já manda para /entrar sem token).
+// Quem está logado como admin é responsável; o resto é voluntário (que sem código volta para /entrar).
+export function AreaDaSessao({ children }: { children: ReactNode }) {
+  const { isAdmin, loading } = useAuth();
+  // Quem era responsável e perdeu a sessão (venceu, ou saiu em outra aba) volta para a entrada do responsável.
+  const foiResponsavel = useRef(false);
+  if (isAdmin) foiResponsavel.current = true;
+  if (loading) return <Esqueleto rotulo="Carregando" />;
+  if (!isAdmin && foiResponsavel.current) return <Navigate to="/entrar?como=responsavel" replace />;
+  return isAdmin
+    ? <AreaResponsavelProvider>{children}</AreaResponsavelProvider>
+    : <AreaVoluntarioProvider>{children}</AreaVoluntarioProvider>;
+}
+
+// Só vale dentro do AreaDaSessao.
 export function useSessao(): Sessao {
-  const { area, acoes } = useAreaVoluntario();
+  const { perfil, signOut } = useAuth();
+  const responsavel = useAreaResponsavelSeHouver();
+  const voluntario = useAreaVoluntarioSeHouver();
+  if (responsavel) {
+    return {
+      perfil: 'responsavel',
+      papeis: { responsavel: true, voluntario: false, lider: false, alimentos: false },
+      nome: perfil?.nome ?? '',
+      sair: signOut,
+    };
+  }
+  if (!voluntario) throw new Error('useSessao fora do AreaDaSessao');
+  const { area, acoes } = voluntario;
   return {
     perfil: 'voluntario',
     papeis: {

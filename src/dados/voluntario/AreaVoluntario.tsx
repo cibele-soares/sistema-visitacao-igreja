@@ -3,7 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { Esqueleto } from "@/componentes/Esqueleto";
-import type { Alimento, Pessoa, Visita } from "@/dados/tipos";
+import type { Alimento } from "@/dados/tipos";
 import { hojeISO } from "@/util/datas";
 import { converterArea, type AreaVoluntario } from "./converter";
 import { lerTokenVoluntario, limparSessaoVoluntario, sessaoVoluntarioExpirou } from "./sessao";
@@ -116,6 +116,8 @@ export function useAreaVoluntario(): Contexto {
   return c;
 }
 
-export function pessoaDaVisita(area: AreaVoluntario, visita: Visita): Pessoa {
-  return area.pessoas.find((p) => p.id === visita.pessoaId) ?? { id: "", nome: "Pessoa não encontrada", telefone: "", endereco: "", bairro: "", situacao: "" };
+export function useAreaVoluntarioSeHouver(): Contexto | null {
+  return useContext(Ctx);
 }
+
+export { pessoaDaVisita } from "@/dados/responsavel/regras";

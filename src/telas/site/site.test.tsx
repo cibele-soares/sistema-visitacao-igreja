@@ -1,11 +1,11 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { readFileSync } from 'node:fs';
-import { renderRota } from '@/test/render';
+import { renderRota, sessaoPronta } from '@/test/render';
 
 describe('Site público', () => {
-  it('tem as seções da landing e os caminhos para ajudar', () => {
+  it('tem as seções da landing e os caminhos para ajudar', async () => {
     renderRota('/');
+    await sessaoPronta();
     expect(screen.getByRole('heading', { level: 1, name: 'A igreja abre a porta para quem precisa.' })).toBeInTheDocument();
     for (const titulo of ['Como ajudar', 'Como funciona', 'Onde estamos', 'Dúvidas frequentes']) {
       expect(screen.getByRole('heading', { level: 2, name: titulo })).toBeInTheDocument();
@@ -21,8 +21,9 @@ describe('Site público', () => {
     expect(within(doar).queryByText('9b51e26d-b7d0-49b4-9893-200a792413b0')).not.toBeInTheDocument();
   });
 
-  it('topo e rodapé levam para Entrar', () => {
+  it('topo e rodapé levam para Entrar', async () => {
     renderRota('/');
+    await sessaoPronta();
     expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/entrar');
     const acesso = screen.getByRole('navigation', { name: 'Acesso' });
     expect(within(acesso).getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/entrar');
@@ -38,18 +39,21 @@ describe('Site público', () => {
     expect(within(gaveta).getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/entrar');
   });
 
-  it('a partir de lg o topo mostra Doar por PIX na barra', () => {
+  it('a partir de lg o topo mostra Doar por PIX na barra', async () => {
     renderRota('/');
+    await sessaoPronta();
     expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Doar por PIX' })).toHaveAttribute('href', '/doar');
   });
 
-  it('em termos, privacidade e doar o topo tem marca e Entrar', () => {
+  it('em termos, privacidade e doar o topo tem marca e Entrar', async () => {
     renderRota('/termos');
+    await sessaoPronta();
     expect(within(screen.getByRole('navigation', { name: 'Site' })).getByRole('link', { name: 'Entrar' })).toHaveAttribute('href', '/entrar');
   });
 
-  it('nos formulários o topo mostra só a marca', () => {
+  it('nos formulários o topo mostra só a marca', async () => {
     renderRota('/indicar');
+    await sessaoPronta();
     const topo = screen.getByRole('navigation', { name: 'Site' });
     expect(within(topo).getByRole('link', { name: 'Porta Aberta' })).toHaveAttribute('href', '/');
     expect(within(topo).queryByRole('link', { name: 'Entrar' })).not.toBeInTheDocument();
@@ -61,16 +65,18 @@ describe('Site público', () => {
     expect(within(screen.getByRole('navigation', { name: 'Site' })).getByRole('link', { name: 'Porta Aberta' })).toHaveAttribute('href', '/');
   });
 
-  it('o rodapé usa os mesmos nomes do resto do site', () => {
+  it('o rodapé usa os mesmos nomes do resto do site', async () => {
     renderRota('/');
+    await sessaoPronta();
     const ajude = screen.getByRole('navigation', { name: 'Ajude' });
     expect(within(ajude).getByRole('link', { name: 'Quero ser voluntário' })).toHaveAttribute('href', '/ser-voluntario');
   });
 });
 
 describe('Sem dados inventados', () => {
-  it('a landing não mostra números de impacto nem relatos', () => {
+  it('a landing não mostra números de impacto nem relatos', async () => {
     renderRota('/');
+    await sessaoPronta();
     expect(screen.queryByText(/casas visitadas em/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/cestas básicas entregues/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Quem recebe e quem visita' })).not.toBeInTheDocument();
@@ -100,21 +106,17 @@ describe('Demonstração e documentos', () => {
     expect(within(demo).getByRole('button', { name: 'Recomeçar exemplo' })).toBeInTheDocument();
   });
 
-  it('rodapé tem termos de uso e política de privacidade', () => {
+  it('rodapé tem termos de uso e política de privacidade', async () => {
     renderRota('/');
+    await sessaoPronta();
     const docs = screen.getByRole('navigation', { name: 'Documentos' });
     expect(within(docs).getByRole('link', { name: 'Termos de uso' })).toHaveAttribute('href', '/termos');
     expect(within(docs).getByRole('link', { name: 'Política de privacidade' })).toHaveAttribute('href', '/privacidade');
   });
 
-  it('páginas de termos e privacidade abrem', () => {
+  it('páginas de termos e privacidade abrem', async () => {
     renderRota('/termos');
+    await sessaoPronta();
     expect(screen.getByRole('heading', { level: 1, name: 'Termos de uso' })).toBeInTheDocument();
-  });
-});
-
-describe('Produção', () => {
-  it('menu admin aponta Dúvidas para /admin/duvidas', () => {
-    expect(readFileSync('src/components/AppSidebar.tsx', 'utf8')).toContain('url: "/admin/duvidas"');
   });
 });

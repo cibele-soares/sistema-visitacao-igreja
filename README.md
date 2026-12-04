@@ -1,6 +1,6 @@
 # Sistema de Visitação da Igreja
 
-Aplicação React + Vite conectada ao Supabase, com painel administrativo, solicitações públicas, área segura do voluntário, cestas com controle de estoque e execução por Docker/Nginx.
+Aplicação React + Vite conectada ao Supabase, com área do responsável em `/app`, solicitações públicas, área segura do voluntário, cestas com controle de estoque e execução por Docker/Nginx.
 
 ## Requisitos
 
@@ -123,7 +123,7 @@ npm run e2e
 1. Aplique a migration do banco.
 2. Crie um usuário em Supabase Authentication.
 3. Cadastre esse UUID como `admin` usando `create-admin.sql`.
-4. Entre por `/admin/login`.
+4. Entre por `/entrar`, em "Sou responsável". Os endereços antigos do painel (`/admin/login`, `/dashboard`, `/pessoas` etc.) levam para as telas novas em `/app`.
 5. Cadastre alimentos, voluntários, grupos e pessoas.
 6. Gere/entregue os códigos dos voluntários.
 7. Crie visitas e defina os itens das cestas.
