@@ -97,6 +97,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setSession(null);
         setPerfil(null);
         perfilIdRef.current = null;
+        setLoading(false);
         return { error: "Este usuário não possui acesso administrativo ativo." };
       }
 
@@ -104,6 +105,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSession(data.session);
       perfilIdRef.current = nextPerfil.id;
       setPerfil(nextPerfil);
+      // O SIGNED_IN emitido durante o login pode ter ligado o loading; esta chamada o invalida, então encerra aqui.
+      setLoading(false);
       return { error: null };
     },
     [fetchPerfil],
