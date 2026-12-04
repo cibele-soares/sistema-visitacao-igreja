@@ -1,4 +1,14 @@
-import "@testing-library/jest-dom";
+import "@testing-library/jest-dom/vitest";
+import { vi } from "vitest";
+import { MotionGlobalConfig } from "motion/react";
+
+// Nos testes as animações terminam na hora: sem elemento "saindo" duplicado na tela.
+MotionGlobalConfig.skipAnimations = true;
+
+// Sem VITE_SUPABASE_URL nos testes o client.ts falha na importação.
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: { from: vi.fn(() => ({ insert: vi.fn().mockResolvedValue({ error: null }) })) },
+}));
 
 Object.defineProperty(window, "matchMedia", {
   writable: true,
@@ -13,3 +23,13 @@ Object.defineProperty(window, "matchMedia", {
     dispatchEvent: () => {},
   }),
 });
+
+// jsdom não calcula `transform` nem tem captura de ponteiro; o vaul usa os dois ao arrastar/soltar.
+const estiloOriginal = window.getComputedStyle.bind(window);
+window.getComputedStyle = (el, pseudo) => {
+  const estilo = estiloOriginal(el, pseudo);
+  if (!estilo.transform) Object.defineProperty(estilo, "transform", { value: "none" });
+  return estilo;
+};
+Element.prototype.setPointerCapture ??= () => {};
+Element.prototype.releasePointerCapture ??= () => {};
